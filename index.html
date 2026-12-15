@@ -540,7 +540,7 @@
 
 <script type="module">
 /* ═══════════════════════════════════════════════════════════════
-   ⚙️ KONFIGURASI — ISI KREDENSIAL SUPABASE
+   ⚙️ KONFIGURASI
    ═══════════════════════════════════════════════════════════════ */
 const SUPABASE_CONFIG = {
   url: "https://uyhxyebslzbcubqfeden.supabase.co",
@@ -548,7 +548,8 @@ const SUPABASE_CONFIG = {
 };
 
 const BMKG_ADM4 = "35.07.33.2009";
-const PROXY_URL = "https://mariposaproxy.vercel.app";
+// ✅ DIPERBAIKI: path proxy sesuai api/cuaca.js di Vercel
+const PROXY_URL = "https://mariposaproxy.vercel.app/api/cuaca";
 const ADMIN_AUTH = { password: "maronphos2024" };
 
 // Spreadsheet backup (opsional, default OFF)
@@ -571,7 +572,7 @@ const CACHE_FIELD        = 'maronphos_cache_field_v2';
 const QUEUE_OFFLINE      = 'maronphos_offline_queue_v2';
 
 /* ═══════════════════════════════════════════════════════════════
-   🌐 i18n — DIPERBAIKI & DISIMETRISKAN
+   🌐 i18n
    ═══════════════════════════════════════════════════════════════ */
 const i18n = {
   id: {
@@ -667,7 +668,6 @@ let markerLayer = null;
 try { historyCache = JSON.parse(localStorage.getItem(CACHE_MEASUREMENTS) || '[]'); } catch(e){}
 try { fieldCache   = JSON.parse(localStorage.getItem(CACHE_FIELD) || '[]'); } catch(e){}
 
-/* ─── Column mapping ─── */
 function dbToMeasurement(row) {
   return {
     id: row.id, time: row.time_str, ts: row.ts,
@@ -798,7 +798,6 @@ async function maybeMigrateLocalData() {
     if (rows.length) {
       const { error } = await supabase.from('measurements').insert(rows);
       if (error) throw error;
-      // ✅ DIPERBAIKI: toast melewati i18n
       showToast(currentLang==='id'
         ? '✅ Data lama dimigrasikan ke Supabase'
         : '✅ Old data migrated to Supabase', 'success');
@@ -809,7 +808,7 @@ async function maybeMigrateLocalData() {
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   📤 WRITE (optimistic + async)
+   📤 WRITE
    ═══════════════════════════════════════════════════════════════ */
 function writeMeasurement(entry) {
   const temp = { id: 'temp_' + Date.now(), ...entry };
@@ -838,7 +837,6 @@ function writeMeasurement(entry) {
       renderHistory();
       renderChart();
       queueOfflineWrite('measurements', measurementToDb(entry));
-      // ✅ DIPERBAIKI
       showToast(currentLang==='id'
         ? '⚠️ Gagal simpan — data diantrikan'
         : '⚠️ Save failed — data queued', 'warn');
@@ -874,7 +872,6 @@ function writeFieldData(entry) {
       renderFieldStats();
       updateAllLive();
       queueOfflineWrite('field_data', fieldToDb(entry));
-      // ✅ DIPERBAIKI
       showToast(currentLang==='id'
         ? '⚠️ Gagal simpan — data diantrikan'
         : '⚠️ Save failed — data queued', 'warn');
@@ -909,7 +906,6 @@ async function flushOfflineQueue() {
     } catch (e) { remaining.push(item); }
   }
   localStorage.setItem(QUEUE_OFFLINE, JSON.stringify(remaining));
-  // ✅ DIPERBAIKI
   if (ok > 0) showToast(currentLang==='id'
     ? `✅ ${ok} data tersinkronisasi${remaining.length ? `, ${remaining.length} tertunda` : ''}`
     : `✅ ${ok} records synced${remaining.length ? `, ${remaining.length} pending` : ''}`, 'success');
@@ -931,28 +927,61 @@ function backupToSpreadsheet(payload) {
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   🌤️ BMKG
+   🌤️ BMKG — DIPERBAIKI: pakai proxy /api/cuaca?adm4=...
    ═══════════════════════════════════════════════════════════════ */
 async function fetchBMKG() {
   const box = document.getElementById('weatherBox');
   if (box) box.innerHTML = `<div class="empty-note">${t('weather.loading')}</div>`;
-  const bmkgUrl = `https://api.bmkg.go.id/publik/prakiraan-cuaca?adm4=${BMKG_ADM4}`;
+
+  // ✅ Kandidat URL: proxy Vercel (utama) → BMKG langsung (fallback)
+  const candidates = [
+    `${PROXY_URL}?adm4=${BMKG_ADM4}`,
+    `https://api.bmkg.go.id/publik/prakiraan-cuaca?adm4=${BMKG_ADM4}`
+  ];
+
   let json = null;
-  try { const r = await fetch(bmkgUrl, { cache: 'no-store' }); if (r.ok) json = await r.json(); } catch(e){ console.warn('[BMKG] direct:', e); }
-  if (!json) {
-    try { const r = await fetch(`${PROXY_URL}?url=${encodeURIComponent(bmkgUrl)}`); if (r.ok) json = await r.json(); } catch(e){ console.warn('[BMKG] proxy:', e); }
+  let lastErr = null;
+
+  for (const url of candidates) {
+    try {
+      console.log('[BMKG] trying:', url);
+      const r = await fetch(url, { cache: 'no-store' });
+      console.log('[BMKG] status:', r.status, r.headers.get('content-type'));
+      if (!r.ok) { lastErr = `HTTP ${r.status}`; continue; }
+      const txt = await r.text();
+      if (!txt.trim().startsWith('{') && !txt.trim().startsWith('[')) {
+        lastErr = 'Non-JSON response';
+        continue;
+      }
+      const parsed = JSON.parse(txt);
+      // Proxy Anda bisa mengembalikan {error, fallback} jika BMKG gagal
+      if (parsed && parsed.error && parsed.fallback) {
+        lastErr = parsed.error;
+        continue;
+      }
+      json = parsed;
+      break;
+    } catch (e) {
+      lastErr = e.message || String(e);
+      console.warn('[BMKG] failed:', url, e);
+    }
   }
+
   if (!json) {
-    if (box) box.innerHTML = `<div class="empty-note">❌ Gagal memuat BMKG. <button onclick="window.fetchBMKG()" style="color:var(--aqua);background:none;border:none;cursor:pointer;text-decoration:underline;">Coba lagi</button></div>`;
+    if (box) box.innerHTML = `<div class="empty-note">❌ Gagal memuat BMKG (${lastErr || 'unknown'}). <button onclick="window.fetchBMKG()" style="color:var(--aqua);background:none;border:none;cursor:pointer;text-decoration:underline;">Coba lagi</button></div>`;
     return;
   }
+
   try {
     let items = [], lokasi = json.lokasi;
     if (json.data && Array.isArray(json.data)) {
       json.data.forEach(d => {
         if (!lokasi && d.lokasi) lokasi = d.lokasi;
         if (d.cuaca && Array.isArray(d.cuaca)) {
-          d.cuaca.forEach(day => { if (Array.isArray(day)) day.forEach(it => items.push(it)); else items.push(day); });
+          d.cuaca.forEach(day => {
+            if (Array.isArray(day)) day.forEach(it => items.push(it));
+            else items.push(day);
+          });
         }
       });
     }
@@ -962,7 +991,7 @@ async function fetchBMKG() {
     renderChart();
   } catch (e) {
     console.error('[BMKG] parse:', e);
-    if (box) box.innerHTML = `<div class="empty-note">❌ Format BMKG tidak dikenali.</div>`;
+    if (box) box.innerHTML = `<div class="empty-note">❌ Format BMKG tidak dikenali: ${e.message}</div>`;
   }
 }
 window.fetchBMKG = fetchBMKG;
@@ -1018,7 +1047,7 @@ function renderWeather() {
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   🧠 AI LOGIC — DIPERBAIKI BAHASANYA
+   🧠 AI LOGIC
    ═══════════════════════════════════════════════════════════════ */
 function classifyPhosphate(p){
   if (p < 0.025) return {
@@ -1247,11 +1276,9 @@ function updateMitigationButton(phosphate) {
     area.classList.add('show');
     if (phosphate >= 1.0) {
       btn.classList.add('critical');
-      // ✅ DIPERBAIKI: EN juga menyebut Hiper-eutrofik
       btn.innerHTML = `<span>🚨</span> <span>${currentLang==='id'?'TINDAKAN DARURAT (Hiper-eutrofik)':'EMERGENCY ACTION (Hyper-eutrophic)'}</span>`;
     } else {
       btn.classList.remove('critical');
-      // ✅ DIPERBAIKI: EN juga menyebut Eutrofik
       btn.innerHTML = `<span>⚠️</span> <span>${currentLang==='id'?'Butuh Mitigasi (Eutrofik)':'Needs Mitigation (Eutrophic)'}</span>`;
     }
   } else area.classList.remove('show');
@@ -1458,7 +1485,6 @@ document.getElementById('submitLogin').addEventListener('click', () => {
     document.getElementById('adminPassword').value = '';
     sessionStorage.setItem('maronphos_admin', '1');
     showAdminPanel();
-    // ✅ DIPERBAIKI
     showToast(currentLang==='id'
       ? '✅ Login berhasil. Admin aktif.'
       : '✅ Login successful. Admin active.', 'success');
@@ -1470,15 +1496,15 @@ document.getElementById('submitLogin').addEventListener('click', () => {
 document.getElementById('adminPassword').addEventListener('keydown', e => { if (e.key === 'Enter') document.getElementById('submitLogin').click(); });
 
 /* ═══════════════════════════════════════════════════════════════
-   🌐 LANGUAGE SWITCH — DIPERBAIKI (textContent untuk leaf)
+   🌐 LANGUAGE SWITCH
    ═══════════════════════════════════════════════════════════════ */
 function applyLanguage(){
   document.querySelectorAll('[data-i18n]').forEach(el => {
     const key = el.getAttribute('data-i18n'); const tr = t(key);
     if (el.tagName === 'OPTION') el.textContent = tr;
     else if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') { /* skip */ }
-    else if (el.children.length === 0) el.textContent = tr;  // leaf → aman
-    else el.innerHTML = tr;                                   // parent ber-markup
+    else if (el.children.length === 0) el.textContent = tr;
+    else el.innerHTML = tr;
   });
   const qi = document.getElementById('quickVisitorInput'); if (qi) qi.placeholder = t('dash.input_placeholder');
   const lb = document.getElementById('langSwitch'); if (lb) lb.textContent = currentLang === 'id' ? '🇬🇧 EN' : '🇮🇩 ID';
@@ -1496,12 +1522,11 @@ document.getElementById('langSwitch').addEventListener('click', () => {
 });
 
 /* ═══════════════════════════════════════════════════════════════
-   ⚡ EVENT HANDLERS — toast DIPERBAIKI
+   ⚡ EVENT HANDLERS
    ═══════════════════════════════════════════════════════════════ */
 document.getElementById('analyzeBtn').addEventListener('click', () => {
   const d = readInputs();
   if (d.phosphate === null || isNaN(d.phosphate)) {
-    // ✅ DIPERBAIKI: pakai showToast, bukan alert
     showToast(currentLang==='id'?'⚠️ Kadar fosfat wajib diisi.':'⚠️ Phosphate level is required.', 'warn');
     return;
   }
@@ -1533,7 +1558,6 @@ document.getElementById('quickVisitorBtn').addEventListener('click', () => {
   const entry = { date: new Date().toISOString().slice(0,10), visitorCount: val, ts: Date.now(), source: 'quick' };
   writeFieldData(entry);
   document.getElementById('quickVisitorInput').value = '';
-  // ✅ DIPERBAIKI
   showToast(currentLang==='id'
     ? `✅ ${val} pengunjung dicatat`
     : `✅ ${val} visitors recorded`, 'success');
@@ -1548,20 +1572,17 @@ document.getElementById('saveFieldBtn').addEventListener('click', () => {
   const airHumidity = parseFloat(document.getElementById('airHumidity').value) || null;
   const notes = document.getElementById('fieldNotes').value.trim();
   if (!visitorCount && !notes && !airTemp) {
-    // ✅ DIPERBAIKI
     showToast(currentLang==='id'?'⚠️ Isi minimal satu data':'⚠️ Fill at least one field', 'warn');
     return;
   }
   const entry = { date, visitorCount, rainStatus, weatherCond, airTemp, airHumidity, notes, ts: Date.now(), source: 'admin' };
   writeFieldData(entry);
   document.getElementById('fieldNotes').value = '';
-  // ✅ DIPERBAIKI
   showToast(currentLang==='id'?'✅ Data lapangan tersimpan':'✅ Field data saved', 'success');
 });
 
 document.getElementById('autoFillWeatherBtn').addEventListener('click', () => {
   if (!weatherData || !weatherData.forecast.length) {
-    // ✅ DIPERBAIKI
     showToast(currentLang==='id'?'⚠️ BMKG belum siap':'⚠️ BMKG not ready', 'warn');
     return;
   }
@@ -1573,14 +1594,12 @@ document.getElementById('autoFillWeatherBtn').addEventListener('click', () => {
   const d = (c.weather_desc || '').toLowerCase();
   if (rainEl) { if (d.includes('lebat')) rainEl.value = 'Hujan Lebat'; else if (d.includes('sedang')) rainEl.value = 'Hujan Sedang'; else if (d.includes('ringan') || d.includes('hujan')) rainEl.value = 'Hujan Ringan'; else rainEl.value = 'Tidak Hujan'; }
   if (wEl) { if (d.includes('hujan')) wEl.value = 'Hujan'; else if (d.includes('mendung')) wEl.value = 'Mendung'; else if (d.includes('berawan')) wEl.value = 'Berawan'; else wEl.value = 'Cerah'; }
-  // ✅ DIPERBAIKI
   showToast(currentLang==='id'?'✅ Terisi dari BMKG':'✅ Filled from BMKG', 'success');
 });
 
 document.getElementById('exportBtn').addEventListener('click', () => {
   const all = getAllHistory();
   if (!all.length) {
-    // ✅ DIPERBAIKI: toast jika kosong
     showToast(currentLang==='id'?'⚠️ Belum ada data untuk diekspor':'⚠️ No data to export', 'warn');
     return;
   }
@@ -1598,7 +1617,6 @@ document.getElementById('clearManualBtn').addEventListener('click', async () => 
     } catch(e) { console.warn(e); }
   }
   renderHistory(); renderChart(); renderFieldStats(); updateAllLive();
-  // ✅ DIPERBAIKI
   showToast(currentLang==='id'?'🔄 Data dimuat ulang':'🔄 Refreshed', 'info');
 });
 
@@ -1660,7 +1678,7 @@ function initMap(){
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   🚀 INIT — LENGKAP (sebelumnya terpotong)
+   🚀 INIT
    ═══════════════════════════════════════════════════════════════ */
 renderHistory();
 renderChart();
