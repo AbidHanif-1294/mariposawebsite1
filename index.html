@@ -43,11 +43,11 @@
   .dash-card .main-val small{font-size:1rem;color:var(--muted);font-weight:500}
   .dash-card .sub-val{font-size:.8rem;color:var(--muted);margin-top:6px}
   .wqi-circle-wrap{display:flex;align-items:center;justify-content:space-between}
-  .wqi-svg-container{position:relative;width:90px;height:90px}
-  .wqi-svg-container svg{transform:rotate(-90deg);width:100%;height:100%}
-  .wqi-svg-container .val-text{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:1.4rem;color:var(--aqua)}
+  .wqi-svg-container{position:relative;width:96px;height:96px;filter:drop-shadow(0 2px 6px rgba(14,165,233,.12))}
+  .wqi-svg-container svg{transform:rotate(-90deg);width:100%;height:100%;display:block}
+  .wqi-svg-container .val-text{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:1.45rem;color:var(--aqua);font-variant-numeric:tabular-nums}
   .wqi-circle-bg{fill:none;stroke:rgba(14,165,233,.1);stroke-width:8}
-  .wqi-circle-progress{fill:none;stroke:var(--aqua);stroke-width:8;stroke-linecap:round;transition:stroke-dashoffset 1.2s cubic-bezier(0.2,0.8,0.2,1),stroke .4s ease}
+  .wqi-circle-progress{fill:none;stroke:var(--aqua);stroke-width:8;stroke-linecap:round;transition:stroke .35s ease}
   .dash-card.ai-pred{background:linear-gradient(135deg,#f0f9ff 0%,#e0f2fe 100%);border-color:var(--aqua)}
   .dash-card.ai-pred .main-val{color:var(--aqua)}
   .quick-input-group{display:flex;gap:8px;margin-top:10px;width:100%}
@@ -92,6 +92,10 @@
   .btn:disabled{opacity:.55;cursor:wait;transform:none}
   .btn.ghost{background:transparent;color:var(--aqua);border:1px solid var(--border-2);box-shadow:none;font-size:.82rem;padding:10px}
   .btn.ghost:hover{background:rgba(14,165,233,.08);transform:none}
+  .btn.danger{background:linear-gradient(100deg,#ef4444,#dc2626);box-shadow:0 4px 14px rgba(239,68,68,.3)}
+  .btn.danger:hover{box-shadow:0 8px 20px rgba(239,68,68,.4)}
+  .btn.success{background:linear-gradient(100deg,#10b981,#059669);box-shadow:0 4px 14px rgba(16,185,129,.3)}
+  .btn.success:hover{box-shadow:0 8px 20px rgba(16,185,129,.4)}
   .btn-row{display:grid;grid-template-columns:1.6fr 1fr;gap:10px;margin-top:6px}
   .result-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:60px 24px;text-align:center;color:var(--muted);gap:14px;min-height:300px}
   .result-empty .big{font-size:48px;opacity:.35;animation:float 4s ease-in-out infinite}
@@ -214,6 +218,38 @@
   .mitigasi-list{list-style:none;padding:0;margin:0}
   .mitigasi-list li{background:var(--panel-2);border:1px solid var(--border);padding:12px 14px;border-radius:10px;margin-bottom:10px;font-size:.85rem;color:var(--txt);display:flex;gap:10px;align-items:flex-start}
   .mitigasi-list li .num{background:#ef4444;color:white;width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.75rem;font-weight:bold;flex-shrink:0}
+  .bio-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+  @media(max-width:760px){.bio-grid{grid-template-columns:1fr}}
+  .bio-status{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:16px}
+  .bio-tile{background:var(--panel-2);border:1px solid var(--border);border-radius:14px;padding:14px 16px;text-align:center}
+  .bio-tile .lbl{font-size:.62rem;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;font-weight:700;margin-bottom:5px}
+  .bio-tile .val{font-size:1.35rem;font-weight:800;color:var(--txt);letter-spacing:-.5px}
+  .bio-tile .sub{font-size:.68rem;color:var(--muted);margin-top:3px}
+  .led{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:#cbd5e1}
+  .led.on{background:#10b981;box-shadow:0 0 0 4px rgba(16,185,129,.2);animation:ledPulse 1.6s infinite}
+  .led.warn{background:#f59e0b;box-shadow:0 0 0 4px rgba(245,158,11,.2);animation:ledPulse 1.6s infinite}
+  .led.crit{background:#ef4444;box-shadow:0 0 0 4px rgba(239,68,68,.2);animation:ledPulse 1.6s infinite}
+  @keyframes ledPulse{0%,100%{opacity:1}50%{opacity:.45}}
+  .bio-log{max-height:220px;overflow:auto;font-size:.76rem;background:#0f172a;color:#e2e8f0;border-radius:10px;padding:12px;font-family:'Courier New',monospace;line-height:1.6}
+  .bio-log::-webkit-scrollbar{width:6px}
+  .bio-log::-webkit-scrollbar-thumb{background:rgba(255,255,255,.2);border-radius:9px}
+  .bio-log .t{color:#64748b}
+  .bio-log .ok{color:#34d399}
+  .bio-log .warn{color:#fbbf24}
+  .bio-log .crit{color:#f87171}
+  .toggle-switch{position:relative;display:inline-block;width:50px;height:27px}
+  .toggle-switch input{opacity:0;width:0;height:0}
+  .toggle-slider{position:absolute;cursor:pointer;inset:0;background:#cbd5e1;border-radius:27px;transition:.3s}
+  .toggle-slider:before{content:"";position:absolute;height:21px;width:21px;left:3px;bottom:3px;background:white;border-radius:50%;transition:.3s;box-shadow:0 2px 4px rgba(0,0,0,.2)}
+  .toggle-switch input:checked + .toggle-slider{background:var(--aqua)}
+  .toggle-switch input:checked + .toggle-slider:before{transform:translateX(23px)}
+  .mode-badge{font-size:.68rem;font-weight:700;padding:5px 12px;border-radius:99px;letter-spacing:.5px;text-transform:uppercase}
+  .mode-badge.auto{background:rgba(139,92,246,.12);color:#7c3aed;border:1px solid rgba(139,92,246,.3)}
+  .mode-badge.manual{background:rgba(245,158,11,.12);color:#d97706;border:1px solid rgba(245,158,11,.3)}
+  .mode-badge.off{background:rgba(100,116,139,.12);color:var(--muted);border:1px solid rgba(100,116,139,.3)}
+  .bio-auto-alert{padding:14px 16px;border-radius:12px;font-size:.82rem;margin-bottom:14px;border:1px solid;line-height:1.55}
+  .bio-auto-alert.active{background:rgba(239,68,68,.08);border-color:rgba(239,68,68,.3);color:#b91c1c}
+  .bio-auto-alert.standby{background:rgba(16,185,129,.08);border-color:rgba(16,185,129,.25);color:#047857}
 </style>
 </head>
 <body>
@@ -226,6 +262,7 @@
     </div>
     <div class="nav-links">
       <a href="#analisis" data-i18n="nav.analysis">Analisis</a>
+      <a href="#bioadsorben" data-i18n="nav.bio">Bio-Adsorben</a>
       <a href="#peta" data-i18n="nav.map">Peta</a>
       <a href="#cuaca" data-i18n="nav.weather">Cuaca</a>
       <a href="#lapangan" data-i18n="nav.field">Lapangan</a>
@@ -348,6 +385,85 @@
         <div class="result-empty">
           <div class="big">🧪</div>
           <p data-i18n="result.empty">Masukkan data parameter air lalu amati perubahan live di dashboard dan chart.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="bioadsorben">
+    <div class="sec-head slide-up">
+      <h2><span data-i18n="bio.title1">Kontrol Alat</span> <span class="grad" data-i18n="bio.title2">Bio-Adsorben</span></h2>
+      <p data-i18n="bio.desc">AI mengoperasikan bio-adsorben otomatis saat fosfat mencapai ambang batas. Admin dapat mengambil alih kendali secara manual.</p>
+    </div>
+    <div class="card slide-up">
+      <div class="card-h">
+        <h2><span class="ic">🧪</span> <span data-i18n="bio.card_title">Panel Bio-Adsorben</span></h2>
+        <span id="bioModeBadge" class="mode-badge off">STANDBY</span>
+      </div>
+      <div class="card-b">
+        <div id="bioAutoAlert" class="bio-auto-alert standby">
+          <span data-i18n="bio.auto_standby">Sistem dalam mode siaga — kadar fosfat masih di bawah ambang batas (0.50 mg/L).</span>
+        </div>
+        <div class="bio-status">
+          <div class="bio-tile">
+            <div class="lbl">Status Alat</div>
+            <div class="val" id="bioStatusVal">-</div>
+            <div class="sub" id="bioStatusSub">-</div>
+          </div>
+          <div class="bio-tile">
+            <div class="lbl">Dosis Bio-Adsorben</div>
+            <div class="val" id="bioDoseVal">0</div>
+            <div class="sub">g/menit</div>
+          </div>
+          <div class="bio-tile">
+            <div class="lbl">Sisa Bio-Adsorben</div>
+            <div class="val" id="bioLevelVal">100</div>
+            <div class="sub">%</div>
+          </div>
+          <div class="bio-tile">
+            <div class="lbl">Mode Kontrol</div>
+            <div class="val" id="bioControlVal">AI</div>
+            <div class="sub" id="bioControlSub">otomatis</div>
+          </div>
+        </div>
+        <div class="bio-grid">
+          <div>
+            <div class="field">
+              <label><span data-i18n="bio.dose">Dosis Bio-Adsorben</span> <span class="unit">g/menit</span></label>
+              <input type="range" id="bioDoseSlider" min="0" max="20" step="0.5" value="5" style="width:100%" />
+              <div style="display:flex;justify-content:space-between;font-size:.72rem;color:var(--muted);margin-top:4px">
+                <span>0</span><span id="bioDoseSliderVal">5.0 g/menit</span><span>20</span>
+              </div>
+            </div>
+            <div class="field">
+              <label><span data-i18n="bio.interval">Interval Injeksi</span> <span class="unit">detik</span></label>
+              <input type="number" id="bioInterval" min="5" max="600" value="30" />
+            </div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap">
+              <button class="btn success" id="bioStartBtn" style="flex:1"><span>▶</span> <span data-i18n="bio.btn_start">Operasikan</span></button>
+              <button class="btn danger" id="bioStopBtn" style="flex:1"><span>■</span> <span data-i18n="bio.btn_stop">Hentikan</span></button>
+            </div>
+            <div class="field" style="margin-top:14px">
+              <label><span data-i18n="bio.manual_mode">Mode Manual Admin</span></label>
+              <div style="display:flex;align-items:center;gap:10px">
+                <label class="toggle-switch">
+                  <input type="checkbox" id="bioManualToggle" />
+                  <span class="toggle-slider"></span>
+                </label>
+                <span style="font-size:.8rem;color:var(--muted)" id="bioManualToggleLabel">AI otomatis</span>
+              </div>
+            </div>
+            <div class="field">
+              <label><span data-i18n="bio.refill">Isi Ulang Bio-Adsorben</span></label>
+              <button class="btn ghost" id="bioRefillBtn" style="width:100%" data-i18n="bio.btn_refill">🔄 Isi Ulang ke 100%</button>
+            </div>
+          </div>
+          <div>
+            <div class="field">
+              <label><span data-i18n="bio.log">Log Operasi Alat</span></label>
+              <div class="bio-log" id="bioLog"></div>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -513,7 +629,7 @@
   <div class="modal">
     <button class="modal-close" id="closeLogin">✕</button>
     <h3 data-i18n="login.title">🔐 Login Admin</h3>
-    <p class="sub" data-i18n="login.desc">Masukkan password untuk input data lapangan.</p>
+    <p class="sub" data-i18n="login.desc">Masukkan password untuk input data lapangan & kontrol alat.</p>
     <div class="modal-error" id="loginError"></div>
     <div class="field">
       <label><span data-i18n="login.pass">Password</span></label>
@@ -548,11 +664,9 @@ const SUPABASE_CONFIG = {
 };
 
 const BMKG_ADM4 = "35.07.33.2009";
-// ✅ DIPERBAIKI: path proxy sesuai api/cuaca.js di Vercel
 const PROXY_URL = "https://mariposaproxy.vercel.app/api/cuaca";
 const ADMIN_AUTH = { password: "maronphos2024" };
 
-// Spreadsheet backup (opsional, default OFF)
 const ENABLE_SPREADSHEET_BACKUP = false;
 const SPREADSHEET_URL = "";
 
@@ -566,17 +680,24 @@ const AI_MODEL = {
   rainDecayFactor: 0.5, forecastSteps: 5, externalWeight: 0.65
 };
 
-// Local cache keys (offline-first)
+/* ─── Bio-Adsorben thresholds ─── */
+const BIO_THRESHOLD = {
+  warn: 0.50,      // mulai intervensi ringan
+  alert: 1.00,     // intervensi sedang
+  critical: 1.50   // intervensi darurat
+};
+
 const CACHE_MEASUREMENTS = 'maronphos_cache_measurements_v2';
 const CACHE_FIELD        = 'maronphos_cache_field_v2';
 const QUEUE_OFFLINE      = 'maronphos_offline_queue_v2';
+const CACHE_BIO          = 'maronphos_bio_state_v1';
 
 /* ═══════════════════════════════════════════════════════════════
    🌐 i18n
    ═══════════════════════════════════════════════════════════════ */
 const i18n = {
   id: {
-    "logo.sub":"Phosphate Intelligence","nav.analysis":"Analisis","nav.map":"Peta","nav.weather":"Cuaca","nav.field":"Lapangan","nav.recommendation":"Rekomendasi","nav.history":"Riwayat",
+    "logo.sub":"Phosphate Intelligence","nav.analysis":"Analisis","nav.bio":"Bio-Adsorben","nav.map":"Peta","nav.weather":"Cuaca","nav.field":"Lapangan","nav.recommendation":"Rekomendasi","nav.history":"Riwayat",
     "btn.login":"Login Admin","status.checking":"Cek koneksi...","dash.current":"📍 Fosfat Saat Ini","dash.wait_data":"Menunggu data...","dash.wqi":"💧 Skor WQI","dash.quality":"Kualitas Air",
     "dash.ai_pred":"🔮 Prediksi AI (30 Jam)","dash.calc_trend":"Menghitung tren...","dash.ticket":"🎟️ Input Tiket / Pengunjung","dash.set":"Set","dash.ticket_desc":"Data langsung masuk ke AI.","dash.input_placeholder":"Jumlah org...",
     "hero.title1":"Analisis","hero.title2":"Kadar Fosfat","hero.title3":"Real-time Berbasis AI","hero.desc":"Sistem monitoring 24/7 parameter fosfat (PO₄) pada kawasan Sumber Maron. Prediksi AI multi-faktor mempertimbangkan tren historis, prakiraan cuaca BMKG, dan jumlah pengunjung untuk akurasi maksimal.",
@@ -593,13 +714,17 @@ const i18n = {
     "rec.title1":"Rekomendasi","rec.title2":"Tindakan","rec.desc":"Saran mitigasi dinamis berdasarkan status trofik dan parameter yang diinput.","rec.empty":"Belum ada rekomendasi.",
     "history.title1":"Riwayat","history.title2":"Pengukuran","history.info":"Data tersinkronisasi real-time dari Supabase.","history.btn_export":"⬇ Export CSV","history.btn_clear_manual":"🔄 Muat Ulang",
     "table.time":"Waktu","table.phos":"PO₄ (mg/L)","table.ph":"pH","table.temp":"Suhu","table.cond":"Konduktivitas","table.status":"Status","table.wqi":"WQI","table.source":"Sumber","table.empty":"Belum ada data tersimpan.",
-    "login.title":"🔐 Login Admin","login.desc":"Masukkan password untuk input data lapangan.","login.pass":"Password","login.cancel":"Batal","login.submit":"Masuk",
+    "login.title":"🔐 Login Admin","login.desc":"Masukkan password untuk input data lapangan & kontrol alat.","login.pass":"Password","login.cancel":"Batal","login.submit":"Masuk",
     "mitigasi.title":"🚨 Tindakan Mitigasi Darurat","mitigasi.desc":"AI mendeteksi kadar fosfat tinggi. Lakukan langkah berikut:","mitigasi.close":"Saya Mengerti",
     "footer.title":"Sistem Analisis Fosfat Perairan Sumber Maron","footer.desc":"Data cuaca bersumber dari BMKG · Peta: Esri World Imagery + OpenStreetMap · Storage: Supabase (Postgres) · AI Engine v4.1",
-    "dash.status":"Status","dash.vs_current":"vs saat ini"
+    "dash.status":"Status","dash.vs_current":"vs saat ini",
+    "bio.title1":"Kontrol Alat","bio.title2":"Bio-Adsorben","bio.desc":"AI mengoperasikan bio-adsorben otomatis saat fosfat mencapai ambang batas. Admin dapat mengambil alih kendali secara manual.","bio.card_title":"Panel Bio-Adsorben",
+    "bio.auto_standby":"Sistem dalam mode siaga — kadar fosfat masih di bawah ambang batas (0.50 mg/L).",
+    "bio.auto_active":"AI sedang mengoperasikan alat bio-adsorben. Kadar fosfat mencapai ambang batas.",
+    "bio.dose":"Dosis Bio-Adsorben","bio.interval":"Interval Injeksi","bio.btn_start":"Operasikan","bio.btn_stop":"Hentikan","bio.manual_mode":"Mode Manual Admin","bio.refill":"Isi Ulang Bio-Adsorben","bio.btn_refill":"🔄 Isi Ulang ke 100%","bio.log":"Log Operasi Alat"
   },
   en: {
-    "logo.sub":"Phosphate Intelligence","nav.analysis":"Analysis","nav.map":"Map","nav.weather":"Weather","nav.field":"Field Data","nav.recommendation":"Recommendations","nav.history":"History",
+    "logo.sub":"Phosphate Intelligence","nav.analysis":"Analysis","nav.bio":"Bio-Adsorbent","nav.map":"Map","nav.weather":"Weather","nav.field":"Field Data","nav.recommendation":"Recommendations","nav.history":"History",
     "btn.login":"Admin Login","status.checking":"Checking connection...","dash.current":"📍 Current Phosphate","dash.wait_data":"Waiting for data...","dash.wqi":"💧 WQI Score","dash.quality":"Water Quality",
     "dash.ai_pred":"🔮 AI Prediction (30 Hrs)","dash.calc_trend":"Calculating trend...","dash.ticket":"🎟️ Ticket / Visitor Input","dash.set":"Set","dash.ticket_desc":"Data goes directly to AI.","dash.input_placeholder":"Num of people...",
     "hero.title1":"Real-time","hero.title2":"Phosphate Analysis","hero.title3":"Based on AI","hero.desc":"24/7 monitoring of phosphate (PO₄) in Sumber Maron. Multi-factor AI prediction considers historical trends, BMKG weather forecasts, and visitor count for maximum accuracy.",
@@ -616,10 +741,14 @@ const i18n = {
     "rec.title1":"Action","rec.title2":"Recommendations","rec.desc":"Dynamic mitigation suggestions based on parameters.","rec.empty":"No recommendations yet.",
     "history.title1":"Measurement","history.title2":"History","history.info":"Data synchronized real-time from Supabase.","history.btn_export":"⬇ Export CSV","history.btn_clear_manual":"🔄 Refresh",
     "table.time":"Time","table.phos":"PO₄ (mg/L)","table.ph":"pH","table.temp":"Temp","table.cond":"Conductivity","table.status":"Status","table.wqi":"WQI","table.source":"Source","table.empty":"No data saved yet.",
-    "login.title":"🔐 Admin Login","login.desc":"Enter password to access admin features.","login.pass":"Password","login.cancel":"Cancel","login.submit":"Login",
+    "login.title":"🔐 Admin Login","login.desc":"Enter password to access field data & device control.","login.pass":"Password","login.cancel":"Cancel","login.submit":"Login",
     "mitigasi.title":"🚨 Emergency Mitigation","mitigasi.desc":"AI detected high phosphate levels. Take the following steps:","mitigasi.close":"I Understand",
     "footer.title":"Sumber Maron Water Phosphate Analysis System","footer.desc":"Weather data from BMKG · Map: Esri World Imagery + OpenStreetMap · Storage: Supabase (Postgres) · AI Engine v4.1",
-    "dash.status":"Status","dash.vs_current":"vs current"
+    "dash.status":"Status","dash.vs_current":"vs current",
+    "bio.title1":"Device Control","bio.title2":"Bio-Adsorbent","bio.desc":"AI operates the bio-adsorbent automatically when phosphate reaches threshold. Admin can take manual control.","bio.card_title":"Bio-Adsorbent Panel",
+    "bio.auto_standby":"System is on standby — phosphate level is below threshold (0.50 mg/L).",
+    "bio.auto_active":"AI is operating the bio-adsorbent. Phosphate has reached threshold.",
+    "bio.dose":"Bio-Adsorbent Dose","bio.interval":"Injection Interval","bio.btn_start":"Start Operation","bio.btn_stop":"Stop","bio.manual_mode":"Admin Manual Mode","bio.refill":"Refill Bio-Adsorbent","bio.btn_refill":"🔄 Refill to 100%","bio.log":"Device Operation Log"
   }
 };
 
@@ -647,12 +776,13 @@ if (isSupabaseConfigured()) {
       realtime: { params: { eventsPerSecond: 5 } }
     });
     supabaseReady = true;
-    console.log('[Supabase] ✅ Initialized');
+    console.log('[Supabase] ✅ Client initialized');
   } catch (e) {
-    console.error('[Supabase] Init failed:', e);
+    console.error('[Supabase] ❌ Init failed:', e);
+    supabaseReady = false;
   }
 } else {
-  console.warn('[Supabase] ⚠️ Config belum diisi — mode lokal (cache only)');
+  console.warn('[Supabase] ⚠️ Config belum diisi — mode lokal');
 }
 
 /* ═══════════════════════════════════════════════════════════════
@@ -667,6 +797,26 @@ let markerLayer = null;
 
 try { historyCache = JSON.parse(localStorage.getItem(CACHE_MEASUREMENTS) || '[]'); } catch(e){}
 try { fieldCache   = JSON.parse(localStorage.getItem(CACHE_FIELD) || '[]'); } catch(e){}
+
+/* ─── Bio-Adsorben state ─── */
+let bioState = {
+  running: false,
+  manualMode: false,
+  dose: 5.0,          // g/menit
+  interval: 30,       // detik
+  level: 100,         // % sisa bio-adsorben
+  lastPhosphate: 0,
+  mode: 'standby',    // standby | ai | manual | emergency
+  lastAction: '-'
+};
+try {
+  const saved = JSON.parse(localStorage.getItem(CACHE_BIO) || 'null');
+  if (saved) bioState = { ...bioState, ...saved };
+} catch(e){}
+
+function saveBioState() {
+  try { localStorage.setItem(CACHE_BIO, JSON.stringify(bioState)); } catch(e){}
+}
 
 function dbToMeasurement(row) {
   return {
@@ -715,6 +865,16 @@ function upsertField(entry) {
   try { localStorage.setItem(CACHE_FIELD, JSON.stringify(fieldCache)); } catch(e){}
 }
 
+function extractSupabaseError(err) {
+  if (!err) return 'Unknown error';
+  if (typeof err === 'string') return err;
+  if (err.message) return err.message;
+  if (err.error_description) return err.error_description;
+  if (err.details) return err.details;
+  if (err.code) return `${err.code}: ${err.message || err.hint || ''}`;
+  try { return JSON.stringify(err); } catch(e) { return String(err); }
+}
+
 /* ═══════════════════════════════════════════════════════════════
    🔌 INIT: LOAD + REALTIME
    ═══════════════════════════════════════════════════════════════ */
@@ -734,9 +894,10 @@ async function initSupabase() {
       try { localStorage.setItem(CACHE_MEASUREMENTS, JSON.stringify(historyCache)); } catch(e){}
       renderHistory(); renderChart();
     }
+    console.log('[Supabase] ✅ SELECT measurements OK, rows:', data?.length || 0);
   } catch (err) {
-    console.error('[Supabase] load measurements:', err);
-    showConfigWarning('⚠️ Gagal baca tabel <code>measurements</code>. Pastikan tabel dibuat + RLS allow SELECT. ' + (err.message || ''));
+    console.error('[Supabase] ❌ load measurements:', err);
+    showConfigWarning('⚠️ Gagal baca tabel <code>measurements</code>. Pastikan tabel dibuat + RLS allow SELECT. ' + extractSupabaseError(err));
   }
 
   try {
@@ -748,9 +909,10 @@ async function initSupabase() {
       try { localStorage.setItem(CACHE_FIELD, JSON.stringify(fieldCache)); } catch(e){}
       renderFieldStats(); updateAllLive();
     }
+    console.log('[Supabase] ✅ SELECT field_data OK, rows:', data?.length || 0);
   } catch (err) {
-    console.error('[Supabase] load field_data:', err);
-    showConfigWarning('⚠️ Gagal baca tabel <code>field_data</code>. Pastikan tabel dibuat + RLS allow SELECT. ' + (err.message || ''));
+    console.error('[Supabase] ❌ load field_data:', err);
+    showConfigWarning('⚠️ Gagal baca tabel <code>field_data</code>. Pastikan tabel dibuat + RLS allow SELECT. ' + extractSupabaseError(err));
   }
 
   await maybeMigrateLocalData();
@@ -793,18 +955,13 @@ async function maybeMigrateLocalData() {
     if (localSnap.length === 0) return;
     const { count } = await supabase.from('measurements').select('*', { count: 'exact', head: true });
     if ((count || 0) > 0) return;
-    console.log('[Migration] Upload', localSnap.length, 'entri lokal → Supabase');
     const rows = localSnap.filter(h => h.ts && h.phosphate != null).map(measurementToDb);
     if (rows.length) {
       const { error } = await supabase.from('measurements').insert(rows);
       if (error) throw error;
-      showToast(currentLang==='id'
-        ? '✅ Data lama dimigrasikan ke Supabase'
-        : '✅ Old data migrated to Supabase', 'success');
+      showToast(currentLang==='id' ? '✅ Data lama dimigrasikan ke Supabase' : '✅ Old data migrated to Supabase', 'success');
     }
-  } catch (e) {
-    console.warn('[Migration]', e);
-  }
+  } catch (e) { console.warn('[Migration]', e); }
 }
 
 /* ═══════════════════════════════════════════════════════════════
@@ -818,6 +975,9 @@ function writeMeasurement(entry) {
 
   if (!supabaseReady || !supabase) {
     backupToSpreadsheet({ type: 'measurement', ...entry });
+    showToast(currentLang==='id'
+      ? '⚠️ Mode lokal — data tersimpan di browser saja'
+      : '⚠️ Local mode — data saved in browser only', 'warn');
     return;
   }
 
@@ -830,16 +990,20 @@ function writeMeasurement(entry) {
       try { localStorage.setItem(CACHE_MEASUREMENTS, JSON.stringify(historyCache)); } catch(e){}
       renderHistory();
       renderChart();
+      console.log('[Supabase] ✅ INSERT measurement OK:', saved);
     })
     .catch(err => {
-      console.error('[Supabase] insert measurements:', err);
+      console.error('[Supabase] ❌ insert measurements:', err);
       historyCache = historyCache.filter(h => h.id !== temp.id);
+      try { localStorage.setItem(CACHE_MEASUREMENTS, JSON.stringify(historyCache)); } catch(e){}
       renderHistory();
       renderChart();
       queueOfflineWrite('measurements', measurementToDb(entry));
+      const msg = extractSupabaseError(err);
       showToast(currentLang==='id'
-        ? '⚠️ Gagal simpan — data diantrikan'
-        : '⚠️ Save failed — data queued', 'warn');
+        ? `⚠️ Gagal simpan: ${msg} — data diantrikan`
+        : `⚠️ Save failed: ${msg} — data queued`, 'warn');
+      showConfigWarning(`⚠️ <b>INSERT measurements gagal:</b> ${msg}<br><small>Data diantrikan offline. Cek Console untuk detail.</small>`);
     });
 
   backupToSpreadsheet({ type: 'measurement', ...entry });
@@ -865,16 +1029,20 @@ function writeFieldData(entry) {
       try { localStorage.setItem(CACHE_FIELD, JSON.stringify(fieldCache)); } catch(e){}
       renderFieldStats();
       updateAllLive();
+      console.log('[Supabase] ✅ INSERT field_data OK:', saved);
     })
     .catch(err => {
-      console.error('[Supabase] insert field_data:', err);
+      console.error('[Supabase] ❌ insert field_data:', err);
       fieldCache = fieldCache.filter(f => f.id !== temp.id);
+      try { localStorage.setItem(CACHE_FIELD, JSON.stringify(fieldCache)); } catch(e){}
       renderFieldStats();
       updateAllLive();
       queueOfflineWrite('field_data', fieldToDb(entry));
+      const msg = extractSupabaseError(err);
       showToast(currentLang==='id'
-        ? '⚠️ Gagal simpan — data diantrikan'
-        : '⚠️ Save failed — data queued', 'warn');
+        ? `⚠️ Gagal simpan: ${msg} — data diantrikan`
+        : `⚠️ Save failed: ${msg} — data queued`, 'warn');
+      showConfigWarning(`⚠️ <b>INSERT field_data gagal:</b> ${msg}<br><small>Data diantrikan offline.</small>`);
     });
 
   backupToSpreadsheet({ type: 'field', ...entry });
@@ -913,9 +1081,6 @@ async function flushOfflineQueue() {
 
 window.addEventListener('online', flushOfflineQueue);
 
-/* ═══════════════════════════════════════════════════════════════
-   📊 SPREADSHEET BACKUP (opsional)
-   ═══════════════════════════════════════════════════════════════ */
 function backupToSpreadsheet(payload) {
   if (!ENABLE_SPREADSHEET_BACKUP) return;
   if (!SPREADSHEET_URL || SPREADSHEET_URL.includes('ISI_')) return;
@@ -927,13 +1092,12 @@ function backupToSpreadsheet(payload) {
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   🌤️ BMKG — DIPERBAIKI: pakai proxy /api/cuaca?adm4=...
+   🌤️ BMKG
    ═══════════════════════════════════════════════════════════════ */
 async function fetchBMKG() {
   const box = document.getElementById('weatherBox');
   if (box) box.innerHTML = `<div class="empty-note">${t('weather.loading')}</div>`;
 
-  // ✅ Kandidat URL: proxy Vercel (utama) → BMKG langsung (fallback)
   const candidates = [
     `${PROXY_URL}?adm4=${BMKG_ADM4}`,
     `https://api.bmkg.go.id/publik/prakiraan-cuaca?adm4=${BMKG_ADM4}`
@@ -944,21 +1108,12 @@ async function fetchBMKG() {
 
   for (const url of candidates) {
     try {
-      console.log('[BMKG] trying:', url);
       const r = await fetch(url, { cache: 'no-store' });
-      console.log('[BMKG] status:', r.status, r.headers.get('content-type'));
       if (!r.ok) { lastErr = `HTTP ${r.status}`; continue; }
       const txt = await r.text();
-      if (!txt.trim().startsWith('{') && !txt.trim().startsWith('[')) {
-        lastErr = 'Non-JSON response';
-        continue;
-      }
+      if (!txt.trim().startsWith('{') && !txt.trim().startsWith('[')) { lastErr = 'Non-JSON response'; continue; }
       const parsed = JSON.parse(txt);
-      // Proxy Anda bisa mengembalikan {error, fallback} jika BMKG gagal
-      if (parsed && parsed.error && parsed.fallback) {
-        lastErr = parsed.error;
-        continue;
-      }
+      if (parsed && parsed.error && parsed.fallback) { lastErr = parsed.error; continue; }
       json = parsed;
       break;
     } catch (e) {
@@ -1050,46 +1205,11 @@ function renderWeather() {
    🧠 AI LOGIC
    ═══════════════════════════════════════════════════════════════ */
 function classifyPhosphate(p){
-  if (p < 0.025) return {
-    level: currentLang==='id'?'Sangat Rendah':'Very Low',
-    status: currentLang==='id'?'Oligotrofik':'Oligotrophic',
-    color:'#0ea5e9',
-    desc: currentLang==='id'
-      ? 'Perairan sangat bersih, produktivitas primer sangat rendah.'
-      : 'Very clean water with very low primary productivity.'
-  };
-  if (p < 0.10) return {
-    level: currentLang==='id'?'Rendah':'Low',
-    status: currentLang==='id'?'Oligotrofik–Mesotrofik':'Oligotrophic–Mesotrophic',
-    color:'#10b981',
-    desc: currentLang==='id'
-      ? 'Kadar fosfat masih alami, aman dari eutrofikasi.'
-      : 'Phosphate level remains natural and safe from eutrophication.'
-  };
-  if (p < 0.50) return {
-    level: currentLang==='id'?'Sedang':'Moderate',
-    status: currentLang==='id'?'Mesotrofik':'Mesotrophic',
-    color:'#f59e0b',
-    desc: currentLang==='id'
-      ? 'Mulai ada pengayaan nutrisi, perlu pemantauan berkala.'
-      : 'Nutrient enrichment is beginning; regular monitoring is needed.'
-  };
-  if (p < 1.00) return {
-    level: currentLang==='id'?'Tinggi':'High',
-    status: currentLang==='id'?'Eutrofik':'Eutrophic',
-    color:'#f97316',
-    desc: currentLang==='id'
-      ? 'Berpotensi blooming alga & penurunan oksigen terlarut.'
-      : 'Potential for algal blooms and decreased dissolved oxygen.'
-  };
-  return {
-    level: currentLang==='id'?'Sangat Tinggi':'Very High',
-    status: currentLang==='id'?'Hiper-eutrofik':'Hyper-eutrophic',
-    color:'#ef4444',
-    desc: currentLang==='id'
-      ? 'Pencemaran berat, ekosistem perairan terancam.'
-      : 'Heavy pollution; the aquatic ecosystem is threatened.'
-  };
+  if (p < 0.025) return { level: currentLang==='id'?'Sangat Rendah':'Very Low', status: currentLang==='id'?'Oligotrofik':'Oligotrophic', color:'#0ea5e9', desc: currentLang==='id' ? 'Perairan sangat bersih, produktivitas primer sangat rendah.' : 'Very clean water with very low primary productivity.' };
+  if (p < 0.10) return { level: currentLang==='id'?'Rendah':'Low', status: currentLang==='id'?'Oligotrofik–Mesotrofik':'Oligotrophic–Mesotrophic', color:'#10b981', desc: currentLang==='id' ? 'Kadar fosfat masih alami, aman dari eutrofikasi.' : 'Phosphate level remains natural and safe from eutrophication.' };
+  if (p < 0.50) return { level: currentLang==='id'?'Sedang':'Moderate', status: currentLang==='id'?'Mesotrofik':'Mesotrophic', color:'#f59e0b', desc: currentLang==='id' ? 'Mulai ada pengayaan nutrisi, perlu pemantauan berkala.' : 'Nutrient enrichment is beginning; regular monitoring is needed.' };
+  if (p < 1.00) return { level: currentLang==='id'?'Tinggi':'High', status: currentLang==='id'?'Eutrofik':'Eutrophic', color:'#f97316', desc: currentLang==='id' ? 'Berpotensi blooming alga & penurunan oksigen terlarut.' : 'Potential for algal blooms and decreased dissolved oxygen.' };
+  return { level: currentLang==='id'?'Sangat Tinggi':'Very High', status: currentLang==='id'?'Hiper-eutrofik':'Hyper-eutrophic', color:'#ef4444', desc: currentLang==='id' ? 'Pencemaran berat, ekosistem perairan terancam.' : 'Heavy pollution; the aquatic ecosystem is threatened.' };
 }
 function subIndex(key, v){
   if (v === null || v === undefined || isNaN(v)) return null;
@@ -1117,19 +1237,11 @@ function wqiLabel(s){
 function detectAnomalies(d){
   const a=[];
   if (d.ph!=null){
-    if (d.ph<6.5) a.push({sev:'warn', msg: currentLang==='id'
-      ? `pH rendah (${d.ph}) — dapat meningkatkan kelarutan fosfat.`
-      : `Low pH (${d.ph}) — may increase phosphate solubility.`});
-    else if (d.ph>8.5) a.push({sev:'warn', msg: currentLang==='id'
-      ? `pH tinggi (${d.ph}) — indikasi aktivitas fotosintesis alga tinggi.`
-      : `High pH (${d.ph}) — indicates elevated algal photosynthesis.`});
+    if (d.ph<6.5) a.push({sev:'warn', msg: currentLang==='id' ? `pH rendah (${d.ph}) — dapat meningkatkan kelarutan fosfat.` : `Low pH (${d.ph}) — may increase phosphate solubility.`});
+    else if (d.ph>8.5) a.push({sev:'warn', msg: currentLang==='id' ? `pH tinggi (${d.ph}) — indikasi aktivitas fotosintesis alga tinggi.` : `High pH (${d.ph}) — indicates elevated algal photosynthesis.`});
   }
-  if (d.temp!=null && d.temp>30) a.push({sev:'warn', msg: currentLang==='id'
-    ? `Suhu air hangat (${d.temp}°C) — mempercepat pelepasan fosfat dari sedimen.`
-    : `Warm water (${d.temp}°C) — accelerates phosphate release from sediment.`});
-  if (d.conductivity!=null && d.conductivity>600) a.push({sev:'warn', msg: currentLang==='id'
-    ? `Konduktivitas tinggi (${d.conductivity} µS/cm) — indikasi limpasan nutrisi.`
-    : `High conductivity (${d.conductivity} µS/cm) — indicates nutrient runoff.`});
+  if (d.temp!=null && d.temp>30) a.push({sev:'warn', msg: currentLang==='id' ? `Suhu air hangat (${d.temp}°C) — mempercepat pelepasan fosfat dari sedimen.` : `Warm water (${d.temp}°C) — accelerates phosphate release from sediment.`});
+  if (d.conductivity!=null && d.conductivity>600) a.push({sev:'warn', msg: currentLang==='id' ? `Konduktivitas tinggi (${d.conductivity} µS/cm) — indikasi limpasan nutrisi.` : `High conductivity (${d.conductivity} µS/cm) — indicates nutrient runoff.`});
   return a;
 }
 function linearRegression(y){
@@ -1146,9 +1258,7 @@ function linearRegression(y){
   return {slope, intercept, r2: Math.max(0, ssTot===0 ? 1 : 1 - ssRes/ssTot)};
 }
 function getAllHistory(){
-  return historyCache
-    .filter(h => h.phosphate !== undefined && h.phosphate !== null && !isNaN(h.phosphate))
-    .sort((a,b) => (a.ts || 0) - (b.ts || 0));
+  return historyCache.filter(h => h.phosphate !== undefined && h.phosphate !== null && !isNaN(h.phosphate)).sort((a,b) => (a.ts || 0) - (b.ts || 0));
 }
 function computeWeatherFactors(steps){
   const result = { factors: new Array(steps).fill(1.0), rainDays: 0, details: [] };
@@ -1211,38 +1321,159 @@ function forecast(steps, allData){
 }
 function buildRecommendations(d, cls, wqi, anomalies){
   const recs=[]; const p = d.phosphate ?? 0;
-  if (p < 0.10) recs.push({
-    sev:'ok', ico:'🌿',
-    tag: currentLang==='id'?'Aman':'Safe',
-    title: currentLang==='id'?'Fosfat Terkendali':'Phosphate Under Control',
-    body: currentLang==='id'
-      ? 'Kadar fosfat dalam batas aman. Pertahankan tutupan riparian di bantaran sungai.'
-      : 'Phosphate level is within safe limits. Maintain riparian vegetation along the riverbank.'
-  });
-  else if (p < 0.50) recs.push({
-    sev:'warn', ico:'⚠️',
-    tag: currentLang==='id'?'Waspada':'Warning',
-    title: currentLang==='id'?'Pengayaan Nutrisi Mulai Terjadi':'Nutrient Enrichment Beginning',
-    body: currentLang==='id'
-      ? 'Kadar fosfat mesotrofik. Kurangi sumber limpasan pupuk dan sisa detergen dari warung sekitar.'
-      : 'Mesotrophic phosphate level. Reduce fertilizer runoff and detergent waste from nearby stalls.'
-  });
-  else recs.push({
-    sev:'crit', ico:'🚨',
-    tag: currentLang==='id'?'Darurat':'Emergency',
-    title: currentLang==='id'?'Indikasi Eutrofikasi Berat':'Severe Eutrophication Indicated',
-    body: currentLang==='id'
-      ? 'Kadar fosfat tinggi memicu blooming alga. Periksa pipa pembuangan dan pasang aerator jika perlu.'
-      : 'High phosphate may trigger algal blooms. Inspect discharge pipes and install aerators if needed.'
-  });
-  anomalies.forEach(a=>{ recs.push({
-    sev: a.sev==='crit' ? 'crit' : 'warn', ico:'❗',
-    tag: currentLang==='id'?'Anomali':'Anomaly',
-    title: currentLang==='id'?'Parameter Abnormal':'Abnormal Parameter',
-    body: a.msg
-  }); });
+  if (p < 0.10) recs.push({ sev:'ok', ico:'🌿', tag: currentLang==='id'?'Aman':'Safe', title: currentLang==='id'?'Fosfat Terkendali':'Phosphate Under Control', body: currentLang==='id' ? 'Kadar fosfat dalam batas aman. Pertahankan tutupan riparian di bantaran sungai.' : 'Phosphate level is within safe limits. Maintain riparian vegetation along the riverbank.' });
+  else if (p < 0.50) recs.push({ sev:'warn', ico:'⚠️', tag: currentLang==='id'?'Waspada':'Warning', title: currentLang==='id'?'Pengayaan Nutrisi Mulai Terjadi':'Nutrient Enrichment Beginning', body: currentLang==='id' ? 'Kadar fosfat mesotrofik. Kurangi sumber limpasan pupuk dan sisa detergen dari warung sekitar.' : 'Mesotrophic phosphate level. Reduce fertilizer runoff and detergent waste from nearby stalls.' });
+  else recs.push({ sev:'crit', ico:'🚨', tag: currentLang==='id'?'Darurat':'Emergency', title: currentLang==='id'?'Indikasi Eutrofikasi Berat':'Severe Eutrophication Indicated', body: currentLang==='id' ? 'Kadar fosfat tinggi memicu blooming alga. Periksa pipa pembuangan dan pasang aerator jika perlu.' : 'High phosphate may trigger algal blooms. Inspect discharge pipes and install aerators if needed.' });
+  anomalies.forEach(a=>{ recs.push({ sev: a.sev==='crit' ? 'crit' : 'warn', ico:'❗', tag: currentLang==='id'?'Anomali':'Anomaly', title: currentLang==='id'?'Parameter Abnormal':'Abnormal Parameter', body: a.msg }); });
   return recs;
 }
+
+/* ═══════════════════════════════════════════════════════════════
+   🧪 BIO-ADSORBEN CONTROL
+   ═══════════════════════════════════════════════════════════════ */
+function bioLog(msg, type='info'){
+  const log = document.getElementById('bioLog');
+  if (!log) return;
+  const now = new Date().toLocaleTimeString(currentLang==='id'?'id-ID':'en-US');
+  const cls = type === 'ok' ? 'ok' : (type === 'warn' ? 'warn' : (type === 'crit' ? 'crit' : ''));
+  const div = document.createElement('div');
+  div.innerHTML = `<span class="t">[${now}]</span> <span class="${cls}">${msg}</span>`;
+  log.prepend(div);
+  while (log.children.length > 60) log.removeChild(log.lastChild);
+}
+
+function renderBioUI(){
+  const badge = document.getElementById('bioModeBadge');
+  const alertBox = document.getElementById('bioAutoAlert');
+  const statusVal = document.getElementById('bioStatusVal');
+  const statusSub = document.getElementById('bioStatusSub');
+  const doseVal = document.getElementById('bioDoseVal');
+  const levelVal = document.getElementById('bioLevelVal');
+  const controlVal = document.getElementById('bioControlVal');
+  const controlSub = document.getElementById('bioControlSub');
+  const manualToggle = document.getElementById('bioManualToggle');
+  const manualLabel = document.getElementById('bioManualToggleLabel');
+  const doseSlider = document.getElementById('bioDoseSlider');
+  const doseSliderVal = document.getElementById('bioDoseSliderVal');
+  const intervalEl = document.getElementById('bioInterval');
+
+  if (!badge) return;
+
+  // Badge mode
+  badge.className = 'mode-badge ' + (bioState.manualMode ? 'manual' : (bioState.running ? 'auto' : 'off'));
+  if (bioState.manualMode) badge.textContent = currentLang==='id'?'MANUAL':'MANUAL';
+  else if (bioState.running) badge.textContent = currentLang==='id'?'AI AKTIF':'AI ACTIVE';
+  else badge.textContent = 'STANDBY';
+
+  // Alert box
+  const p = bioState.lastPhosphate;
+  if (p >= BIO_THRESHOLD.warn) {
+    alertBox.className = 'bio-auto-alert active';
+    alertBox.innerHTML = currentLang==='id'
+      ? `🚨 <b>${t('bio.auto_active')}</b> Fosfat: <b>${p.toFixed(3)} mg/L</b> — ambang: ${BIO_THRESHOLD.warn} mg/L. Dosis: ${bioState.dose.toFixed(1)} g/menit.`
+      : `🚨 <b>${t('bio.auto_active')}</b> Phosphate: <b>${p.toFixed(3)} mg/L</b> — threshold: ${BIO_THRESHOLD.warn} mg/L. Dose: ${bioState.dose.toFixed(1)} g/min.`;
+  } else {
+    alertBox.className = 'bio-auto-alert standby';
+    alertBox.innerHTML = `✅ ${t('bio.auto_standby')} (${p.toFixed(3)} mg/L)`;
+  }
+
+  // Status tiles
+  if (bioState.running) {
+    statusVal.innerHTML = `<span class="led ${p >= BIO_THRESHOLD.critical ? 'crit' : (p >= BIO_THRESHOLD.alert ? 'warn' : 'on')}"></span>${currentLang==='id'?'AKTIF':'ACTIVE'}`;
+    statusSub.textContent = bioState.manualMode ? (currentLang==='id'?'manual':'manual') : (currentLang==='id'?'otomatis AI':'AI auto');
+  } else {
+    statusVal.innerHTML = `<span class="led"></span>${currentLang==='id'?'SIAGA':'STANDBY'}`;
+    statusSub.textContent = currentLang==='id'?'menunggu ambang':'awaiting threshold';
+  }
+  doseVal.textContent = bioState.dose.toFixed(1);
+  levelVal.textContent = Math.round(bioState.level);
+  controlVal.textContent = bioState.manualMode ? (currentLang==='id'?'Manual':'Manual') : 'AI';
+  controlSub.textContent = bioState.manualMode ? (currentLang==='id'?'admin':'admin') : (currentLang==='id'?'otomatis':'automatic');
+
+  if (manualToggle) manualToggle.checked = bioState.manualMode;
+  if (manualLabel) manualLabel.textContent = bioState.manualMode ? (currentLang==='id'?'Manual admin':'Admin manual') : (currentLang==='id'?'AI otomatis':'AI automatic');
+  if (doseSlider) doseSlider.value = bioState.dose;
+  if (doseSliderVal) doseSliderVal.textContent = `${bioState.dose.toFixed(1)} g/menit`;
+  if (intervalEl) intervalEl.value = bioState.interval;
+}
+
+function autoBioControl(phosphate){
+  bioState.lastPhosphate = phosphate;
+
+  // Mode manual admin → AI tidak campur tangan
+  if (bioState.manualMode) {
+    renderBioUI();
+    saveBioState();
+    return;
+  }
+
+  // AI otomatis
+  if (phosphate >= BIO_THRESHOLD.critical) {
+    if (!bioState.running) {
+      bioState.running = true;
+      bioState.dose = 15.0;
+      bioState.mode = 'emergency';
+      bioLog(currentLang==='id'
+        ? `🚨 DARURAT: fosfat ${phosphate.toFixed(3)} mg/L ≥ ${BIO_THRESHOLD.critical} — AI menyalakan bio-adsorben dosis tinggi (15 g/menit)`
+        : `🚨 EMERGENCY: phosphate ${phosphate.toFixed(3)} mg/L ≥ ${BIO_THRESHOLD.critical} — AI starts bio-adsorbent at high dose (15 g/min)`, 'crit');
+      showToast(currentLang==='id'
+        ? '🚨 AI menyalakan bio-adsorben (mode darurat)'
+        : '🚨 AI activated bio-adsorbent (emergency mode)', 'warn');
+    } else {
+      bioState.dose = 15.0;
+    }
+  } else if (phosphate >= BIO_THRESHOLD.alert) {
+    if (!bioState.running) {
+      bioState.running = true;
+      bioState.dose = 10.0;
+      bioState.mode = 'ai';
+      bioLog(currentLang==='id'
+        ? `⚠️ SIAGA: fosfat ${phosphate.toFixed(3)} mg/L ≥ ${BIO_THRESHOLD.alert} — AI menyalakan bio-adsorben (10 g/menit)`
+        : `⚠️ ALERT: phosphate ${phosphate.toFixed(3)} mg/L ≥ ${BIO_THRESHOLD.alert} — AI starts bio-adsorbent (10 g/min)`, 'warn');
+    } else {
+      bioState.dose = Math.max(bioState.dose, 10.0);
+    }
+  } else if (phosphate >= BIO_THRESHOLD.warn) {
+    if (!bioState.running) {
+      bioState.running = true;
+      bioState.dose = 5.0;
+      bioState.mode = 'ai';
+      bioLog(currentLang==='id'
+        ? `🟡 WASPADA: fosfat ${phosphate.toFixed(3)} mg/L ≥ ${BIO_THRESHOLD.warn} — AI menyalakan bio-adsorben (5 g/menit)`
+        : `🟡 WARNING: phosphate ${phosphate.toFixed(3)} mg/L ≥ ${BIO_THRESHOLD.warn} — AI starts bio-adsorbent (5 g/min)`, 'warn');
+    }
+  } else {
+    // Di bawah ambang → matikan otomatis
+    if (bioState.running) {
+      bioState.running = false;
+      bioState.mode = 'standby';
+      bioLog(currentLang==='id'
+        ? `✅ Fosfat ${phosphate.toFixed(3)} mg/L di bawah ambang — AI menghentikan bio-adsorben`
+        : `✅ Phosphate ${phosphate.toFixed(3)} mg/L below threshold — AI stops bio-adsorbent`, 'ok');
+      showToast(currentLang==='id'
+        ? '✅ AI menghentikan bio-adsorben (fosfat normal)'
+        : '✅ AI stopped bio-adsorbent (phosphate normal)', 'success');
+    }
+  }
+
+  renderBioUI();
+  saveBioState();
+}
+
+/* Konsumsi bio-adsorben saat running */
+setInterval(() => {
+  if (bioState.running && bioState.level > 0) {
+    const consumption = bioState.dose * 0.02; // simulasi %/tick
+    bioState.level = Math.max(0, bioState.level - consumption);
+    if (bioState.level <= 0) {
+      bioState.running = false;
+      bioLog(currentLang==='id' ? '⚠️ Bio-adsorben habis — alat berhenti otomatis' : '⚠️ Bio-adsorbent depleted — device stopped', 'crit');
+      showToast(currentLang==='id' ? '⚠️ Bio-adsorben habis! Isi ulang.' : '⚠️ Bio-adsorbent depleted! Refill.', 'warn');
+    }
+    renderBioUI();
+    saveBioState();
+  }
+}, 2000);
 
 /* ═══════════════════════════════════════════════════════════════
    🎨 RENDERING
@@ -1251,9 +1482,7 @@ function updateTopDashboard(d, cls, wqi) {
   document.getElementById('dashCurrentPhosphate').innerHTML = `${d.phosphate ?? '-'} <small>mg/L</small>`;
   document.getElementById('dashCurrentStatus').innerHTML = `${t('dash.status')}: <span style="color:${cls.color};font-weight:700;">${cls.status}</span>`;
   const wl = wqiLabel(wqi.score);
-  const circle = document.getElementById('wqiCircleProgress');
-  if (circle) { circle.style.stroke = wl.c; circle.style.strokeDashoffset = 251.2 - (Math.min(100, Math.max(0, wqi.score)) / 100) * 251.2; }
-  document.getElementById('dashWqiScore').textContent = wqi.score;
+  animateWqiCircle(wqi.score, wl.c);
   document.getElementById('dashWqiScore').style.color = wl.c;
   document.getElementById('dashWqiLabel').textContent = wl.t;
   const fc = forecast(AI_MODEL.forecastSteps);
@@ -1269,6 +1498,48 @@ function updateTopDashboard(d, cls, wqi) {
     document.getElementById('dashAiPredDesc').innerHTML = `<span style="color:${col};font-weight:700;">${arrow} ${Math.abs(pct).toFixed(1)}%</span> ${t('dash.vs_current')}`;
   }
 }
+
+/* ✅ ANIMASI LINGKARAN WQI — searah jarum jam dengan requestAnimationFrame */
+let wqiAnimFrame = null;
+let wqiDisplayed = 0;
+function animateWqiCircle(targetScore, color){
+  const circle = document.getElementById('wqiCircleProgress');
+  const scoreEl = document.getElementById('dashWqiScore');
+  if (!circle) return;
+
+  const circumference = 251.2;
+  const clampedTarget = Math.min(100, Math.max(0, targetScore));
+  circle.style.stroke = color;
+
+  if (wqiAnimFrame) cancelAnimationFrame(wqiAnimFrame);
+
+  const startScore = wqiDisplayed;
+  const delta = clampedTarget - startScore;
+  const duration = 1000;
+  const startTime = performance.now();
+
+  function tick(now){
+    const elapsed = now - startTime;
+    const progress = Math.min(1, elapsed / duration);
+    // easeOutCubic
+    const eased = 1 - Math.pow(1 - progress, 3);
+    const current = startScore + delta * eased;
+    wqiDisplayed = current;
+    const offset = circumference - (current / 100) * circumference;
+    circle.style.strokeDashoffset = offset;
+    if (scoreEl) scoreEl.textContent = current.toFixed(1);
+    if (progress < 1) {
+      wqiAnimFrame = requestAnimationFrame(tick);
+    } else {
+      wqiDisplayed = clampedTarget;
+      circle.style.strokeDashoffset = circumference - (clampedTarget / 100) * circumference;
+      if (scoreEl) scoreEl.textContent = clampedTarget.toFixed(1);
+      wqiAnimFrame = null;
+    }
+  }
+  wqiAnimFrame = requestAnimationFrame(tick);
+}
+
 function updateMitigationButton(phosphate) {
   const area = document.getElementById('mitigationArea'); const btn = document.getElementById('mitigationBtn');
   if (!area || !btn) return;
@@ -1319,9 +1590,7 @@ function renderForecastBreakdown(passedFc){
   const wf = fc.weatherFactors, vf = fc.visitorFactor;
   const overallChange = lastBase > 0 ? ((lastAdjusted / lastBase - 1) * 100) : 0;
   const changeClass = Math.abs(overallChange) < 3 ? 'stable' : (overallChange > 0 ? 'up' : 'down');
-  const changeLabel = Math.abs(overallChange) < 3
-    ? (currentLang==='id'?'Stabil':'Stable')
-    : (overallChange > 0 ? `+${overallChange.toFixed(1)}%` : `${overallChange.toFixed(1)}%`);
+  const changeLabel = Math.abs(overallChange) < 3 ? (currentLang==='id'?'Stabil':'Stable') : (overallChange > 0 ? `+${overallChange.toFixed(1)}%` : `${overallChange.toFixed(1)}%`);
   box.innerHTML = `
     <div class="forecast-breakdown">
       <div class="fb-card base"><div class="head"><span class="icon">📈</span> ${currentLang==='id'?'Tren Historis':'Historical Trend'}</div><div class="value">${lastBase.toFixed(3)} <small style="font-size:.7rem;color:var(--muted)">mg/L</small></div><div class="formula">y = ${fc.reg.slope.toFixed(5)} × t + ${fc.reg.intercept.toFixed(4)}</div></div>
@@ -1423,15 +1692,15 @@ function runAIEngine(d){
   const anomalies = detectAnomalies(d);
   renderResult(d, cls, wqi);
   renderRecommendations(buildRecommendations(d, cls, wqi, anomalies));
+  autoBioControl(d.phosphate); // ✅ AI kontrol bio-adsorben
   const stamp = document.getElementById('stamp');
   if (stamp) stamp.textContent = (currentLang==='id'?'Diperbarui ':'Updated ') + new Date().toLocaleTimeString(currentLang==='id'?'id-ID':'en-US');
 }
 function resetDashboardToEmpty(){
   document.getElementById('dashCurrentPhosphate').innerHTML = `- <small>mg/L</small>`;
   document.getElementById('dashCurrentStatus').innerHTML = t('dash.wait_data');
-  document.getElementById('dashWqiScore').textContent = '0';
+  animateWqiCircle(0, '#0ea5e9');
   document.getElementById('dashWqiLabel').textContent = '-';
-  const c = document.getElementById('wqiCircleProgress'); if (c) c.style.strokeDashoffset = 251.2;
   document.getElementById('dashAiPrediction').innerHTML = `- <small>mg/L</small>`;
   updateMitigationButton(0);
 }
@@ -1485,9 +1754,7 @@ document.getElementById('submitLogin').addEventListener('click', () => {
     document.getElementById('adminPassword').value = '';
     sessionStorage.setItem('maronphos_admin', '1');
     showAdminPanel();
-    showToast(currentLang==='id'
-      ? '✅ Login berhasil. Admin aktif.'
-      : '✅ Login successful. Admin active.', 'success');
+    showToast(currentLang==='id' ? '✅ Login berhasil. Admin aktif.' : '✅ Login successful. Admin active.', 'success');
   } else {
     err.textContent = currentLang==='id' ? '❌ Password salah.' : '❌ Incorrect password.';
     err.classList.add('show');
@@ -1512,6 +1779,7 @@ function applyLanguage(){
   updateAllLive();
   renderHistory();
   renderFieldStats();
+  renderBioUI();
   if (weatherData) renderWeather();
 }
 document.getElementById('langSwitch').addEventListener('click', () => {
@@ -1524,7 +1792,7 @@ document.getElementById('langSwitch').addEventListener('click', () => {
 /* ═══════════════════════════════════════════════════════════════
    ⚡ EVENT HANDLERS
    ═══════════════════════════════════════════════════════════════ */
-document.getElementById('analyzeBtn').addEventListener('click', () => {
+function submitAnalysis() {
   const d = readInputs();
   if (d.phosphate === null || isNaN(d.phosphate)) {
     showToast(currentLang==='id'?'⚠️ Kadar fosfat wajib diisi.':'⚠️ Phosphate level is required.', 'warn');
@@ -1538,7 +1806,10 @@ document.getElementById('analyzeBtn').addEventListener('click', () => {
   };
   writeMeasurement(entry);
   runAIEngine(d);
-  showToast(currentLang==='id'?'✅ Tersimpan & tersinkron':'✅ Saved & synced', 'success');
+}
+
+document.getElementById('analyzeBtn').addEventListener('click', () => {
+  submitAnalysis();
 });
 
 document.getElementById('sampleBtn').addEventListener('click', () => {
@@ -1550,6 +1821,7 @@ document.getElementById('sampleBtn').addEventListener('click', () => {
   ];
   fillInputs(samples[Math.floor(Math.random()*samples.length)]);
   updateAllLive();
+  setTimeout(() => submitAnalysis(), 100);
 });
 
 document.getElementById('quickVisitorBtn').addEventListener('click', () => {
@@ -1558,9 +1830,7 @@ document.getElementById('quickVisitorBtn').addEventListener('click', () => {
   const entry = { date: new Date().toISOString().slice(0,10), visitorCount: val, ts: Date.now(), source: 'quick' };
   writeFieldData(entry);
   document.getElementById('quickVisitorInput').value = '';
-  showToast(currentLang==='id'
-    ? `✅ ${val} pengunjung dicatat`
-    : `✅ ${val} visitors recorded`, 'success');
+  showToast(currentLang==='id' ? `✅ ${val} pengunjung dicatat` : `✅ ${val} visitors recorded`, 'success');
 });
 
 document.getElementById('saveFieldBtn').addEventListener('click', () => {
@@ -1637,13 +1907,86 @@ document.getElementById('mitigationBtn').addEventListener('click', () => {
 document.getElementById('closeMitigation').addEventListener('click', () => document.getElementById('mitigationModal').classList.remove('show'));
 document.getElementById('closeMitigationBtn').addEventListener('click', () => document.getElementById('mitigationModal').classList.remove('show'));
 
+/* ═══════════════════════════════════════════════════════════════
+   🧪 BIO-ADSORBEN EVENT HANDLERS
+   ═══════════════════════════════════════════════════════════════ */
+document.getElementById('bioStartBtn').addEventListener('click', () => {
+  if (!sessionStorage.getItem('maronphos_admin')) {
+    showToast(currentLang==='id' ? '🔐 Login admin dulu untuk kontrol manual' : '🔐 Login as admin for manual control', 'warn');
+    document.getElementById('loginModal').classList.add('show');
+    return;
+  }
+  bioState.running = true;
+  bioState.mode = 'manual';
+  bioLog(currentLang==='id' ? `▶ Admin menyalakan bio-adsorben (dosis ${bioState.dose.toFixed(1)} g/menit)` : `▶ Admin started bio-adsorbent (dose ${bioState.dose.toFixed(1)} g/min)`, 'ok');
+  renderBioUI();
+  saveBioState();
+  showToast(currentLang==='id' ? '▶ Bio-adsorben dioperasikan' : '▶ Bio-adsorbent started', 'success');
+});
+
+document.getElementById('bioStopBtn').addEventListener('click', () => {
+  if (!sessionStorage.getItem('maronphos_admin')) {
+    showToast(currentLang==='id' ? '🔐 Login admin dulu untuk kontrol manual' : '🔐 Login as admin for manual control', 'warn');
+    document.getElementById('loginModal').classList.add('show');
+    return;
+  }
+  bioState.running = false;
+  bioState.mode = 'standby';
+  bioLog(currentLang==='id' ? '■ Admin menghentikan bio-adsorben' : '■ Admin stopped bio-adsorbent', 'warn');
+  renderBioUI();
+  saveBioState();
+  showToast(currentLang==='id' ? '■ Bio-adsorben dihentikan' : '■ Bio-adsorbent stopped', 'info');
+});
+
+document.getElementById('bioManualToggle').addEventListener('change', (e) => {
+  if (!sessionStorage.getItem('maronphos_admin')) {
+    e.target.checked = !e.target.checked;
+    showToast(currentLang==='id' ? '🔐 Login admin dulu untuk mode manual' : '🔐 Login as admin for manual mode', 'warn');
+    document.getElementById('loginModal').classList.add('show');
+    return;
+  }
+  bioState.manualMode = e.target.checked;
+  bioLog(currentLang==='id'
+    ? (bioState.manualMode ? '🔧 Mode manual admin aktif — AI tidak akan campur tangan' : '🤖 Mode AI otomatis aktif — AI kembali mengontrol')
+    : (bioState.manualMode ? '🔧 Admin manual mode active — AI will not intervene' : '🤖 AI auto mode active — AI resumes control'), 'warn');
+  renderBioUI();
+  saveBioState();
+});
+
+document.getElementById('bioDoseSlider').addEventListener('input', (e) => {
+  if (!sessionStorage.getItem('maronphos_admin')) return;
+  bioState.dose = parseFloat(e.target.value);
+  document.getElementById('bioDoseSliderVal').textContent = `${bioState.dose.toFixed(1)} g/menit`;
+  document.getElementById('bioDoseVal').textContent = bioState.dose.toFixed(1);
+  saveBioState();
+});
+
+document.getElementById('bioInterval').addEventListener('change', (e) => {
+  if (!sessionStorage.getItem('maronphos_admin')) return;
+  bioState.interval = parseInt(e.target.value) || 30;
+  saveBioState();
+});
+
+document.getElementById('bioRefillBtn').addEventListener('click', () => {
+  if (!sessionStorage.getItem('maronphos_admin')) {
+    showToast(currentLang==='id' ? '🔐 Login admin dulu untuk isi ulang' : '🔐 Login as admin to refill', 'warn');
+    document.getElementById('loginModal').classList.add('show');
+    return;
+  }
+  bioState.level = 100;
+  bioLog(currentLang==='id' ? '🔄 Bio-adsorben diisi ulang ke 100%' : '🔄 Bio-adsorbent refilled to 100%', 'ok');
+  renderBioUI();
+  saveBioState();
+  showToast(currentLang==='id' ? '🔄 Bio-adsorben diisi ulang' : '🔄 Bio-adsorbent refilled', 'success');
+});
+
 function showToast(message, type = 'info'){
   const colors = { success:'#059669', error:'#dc2626', warn:'#d97706', info:'#0284c7' };
   const toast = document.createElement('div');
-  toast.style.cssText = `position:fixed;bottom:24px;left:50%;transform:translateX(-50%);padding:12px 20px;border-radius:12px;background:white;border:1px solid rgba(14,165,233,.3);color:${colors[type]||colors.info};font-size:.85rem;font-weight:700;z-index:10000;box-shadow:0 8px 32px rgba(0,0,0,.15);`;
+  toast.style.cssText = `position:fixed;bottom:24px;left:50%;transform:translateX(-50%);padding:12px 20px;border-radius:12px;background:white;border:1px solid rgba(14,165,233,.3);color:${colors[type]||colors.info};font-size:.85rem;font-weight:700;z-index:10000;box-shadow:0 8px 32px rgba(0,0,0,.15);max-width:90vw;`;
   toast.textContent = message;
   document.body.appendChild(toast);
-  setTimeout(() => toast.remove(), 2500);
+  setTimeout(() => toast.remove(), 3500);
 }
 
 /* ═══════════════════════════════════════════════════════════════
@@ -1683,6 +2026,7 @@ function initMap(){
 renderHistory();
 renderChart();
 renderFieldStats();
+renderBioUI();
 applyLanguage();
 initSupabase();
 fetchBMKG();
