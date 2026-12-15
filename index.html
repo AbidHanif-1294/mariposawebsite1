@@ -250,6 +250,14 @@
   .bio-auto-alert{padding:14px 16px;border-radius:12px;font-size:.82rem;margin-bottom:14px;border:1px solid;line-height:1.55}
   .bio-auto-alert.active{background:rgba(239,68,68,.08);border-color:rgba(239,68,68,.3);color:#b91c1c}
   .bio-auto-alert.standby{background:rgba(16,185,129,.08);border-color:rgba(16,185,129,.25);color:#047857}
+  /* WQI ring di dalam AI Analysis Results */
+  .result-wqi-row{display:flex;align-items:center;gap:18px;padding:16px;border-radius:14px;background:var(--panel-2);border:1px solid var(--border);margin-bottom:18px}
+  .result-wqi-ring{position:relative;width:112px;height:112px;flex-shrink:0;filter:drop-shadow(0 3px 8px rgba(14,165,233,.14))}
+  .result-wqi-ring svg{transform:rotate(-90deg);width:100%;height:100%;display:block}
+  .result-wqi-ring .ring-val{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;font-size:1.65rem;letter-spacing:-.8px;font-variant-numeric:tabular-nums}
+  .result-wqi-ring .ring-val small{font-size:.58rem;color:var(--muted);font-weight:600;letter-spacing:.6px;text-transform:uppercase;margin-top:1px}
+  .result-wqi-info h4{font-size:.95rem;font-weight:800;margin-bottom:3px;letter-spacing:-.2px}
+  .result-wqi-info p{font-size:.78rem;color:var(--muted);line-height:1.55}
 </style>
 </head>
 <body>
@@ -680,11 +688,10 @@ const AI_MODEL = {
   rainDecayFactor: 0.5, forecastSteps: 5, externalWeight: 0.65
 };
 
-/* ─── Bio-Adsorben thresholds ─── */
 const BIO_THRESHOLD = {
-  warn: 0.50,      // mulai intervensi ringan
-  alert: 1.00,     // intervensi sedang
-  critical: 1.50   // intervensi darurat
+  warn: 0.50,
+  alert: 1.00,
+  critical: 1.50
 };
 
 const CACHE_MEASUREMENTS = 'maronphos_cache_measurements_v2';
@@ -756,17 +763,41 @@ let currentLang = localStorage.getItem('maronphos_lang') || 'id';
 function t(key){ return (i18n[currentLang] && i18n[currentLang][key]) ? i18n[currentLang][key] : key; }
 
 /* ═══════════════════════════════════════════════════════════════
-   🐘 SUPABASE INIT
+   🐘 SUPABASE INIT — DIPERKUAT: cek koneksi + fallback REST
    ═══════════════════════════════════════════════════════════════ */
 let supabase = null;
 let supabaseReady = false;
 let supabaseConnected = false;
+let supabaseRestOk = false;
 let realtimeChannel = null;
 
 function isSupabaseConfigured() {
   const u = SUPABASE_CONFIG.url || '';
   const k = SUPABASE_CONFIG.anonKey || '';
   return u && !u.includes('ISI') && k && !k.includes('ISI_SUPABASE');
+}
+
+/* Cek koneksi langsung ke REST endpoint Supabase — diagnosis penyebab error */
+async function probeSupabaseRest() {
+  if (!isSupabaseConfigured()) return { ok: false, reason: 'config' };
+  const base = SUPABASE_CONFIG.url.replace(/\/$/, '');
+  const url = `${base}/rest/v1/measurements?select=id&limit=1`;
+  try {
+    const res = await fetch(url, {
+      method: 'GET',
+      headers: {
+        'apikey': SUPABASE_CONFIG.anonKey,
+        'Authorization': `Bearer ${SUPABASE_CONFIG.anonKey}`,
+        'Accept': 'application/json'
+      }
+    });
+    if (res.ok) return { ok: true, status: res.status };
+    if (res.status === 401 || res.status === 403) return { ok: false, reason: 'auth', status: res.status };
+    if (res.status === 404) return { ok: false, reason: 'table', status: res.status };
+    return { ok: false, reason: `http_${res.status}`, status: res.status };
+  } catch (e) {
+    return { ok: false, reason: 'network', error: e.message || String(e) };
+  }
 }
 
 if (isSupabaseConfigured()) {
@@ -780,6 +811,7 @@ if (isSupabaseConfigured()) {
   } catch (e) {
     console.error('[Supabase] ❌ Init failed:', e);
     supabaseReady = false;
+    showConfigWarning('⚠️ <b>Gagal memuat library Supabase.</b> Periksa koneksi internet / CSP browser. ' + (e.message || ''));
   }
 } else {
   console.warn('[Supabase] ⚠️ Config belum diisi — mode lokal');
@@ -798,15 +830,14 @@ let markerLayer = null;
 try { historyCache = JSON.parse(localStorage.getItem(CACHE_MEASUREMENTS) || '[]'); } catch(e){}
 try { fieldCache   = JSON.parse(localStorage.getItem(CACHE_FIELD) || '[]'); } catch(e){}
 
-/* ─── Bio-Adsorben state ─── */
 let bioState = {
   running: false,
   manualMode: false,
-  dose: 5.0,          // g/menit
-  interval: 30,       // detik
-  level: 100,         // % sisa bio-adsorben
+  dose: 5.0,
+  interval: 30,
+  level: 100,
   lastPhosphate: 0,
-  mode: 'standby',    // standby | ai | manual | emergency
+  mode: 'standby',
   lastAction: '-'
 };
 try {
@@ -816,6 +847,20 @@ try {
 
 function saveBioState() {
   try { localStorage.setItem(CACHE_BIO, JSON.stringify(bioState)); } catch(e){}
+}
+
+/* ✅ Parse angka aman — tangani koma desimal & string kosong */
+function parseSafeNumber(v) {
+  if (v === null || v === undefined) return null;
+  if (typeof v === 'number') return isNaN(v) ? null : v;
+  const s = String(v).trim();
+  if (s === '') return null;
+  // Ganti koma desimal (locale ID) → titik, hanya jika tidak ada titik
+  const normalized = (s.includes('.') && s.includes(','))
+    ? s.replace(/,/g, '')                 // 1,234.5 → 1234.5
+    : s.replace(/,/g, '.');               // 0,78 → 0.78
+  const n = parseFloat(normalized);
+  return isNaN(n) ? null : n;
 }
 
 function dbToMeasurement(row) {
@@ -875,6 +920,28 @@ function extractSupabaseError(err) {
   try { return JSON.stringify(err); } catch(e) { return String(err); }
 }
 
+/* Fallback INSERT via REST langsung (jika supabase-js gagal karena network) */
+async function restInsert(table, row) {
+  const base = SUPABASE_CONFIG.url.replace(/\/$/, '');
+  const url = `${base}/rest/v1/${table}`;
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: {
+      'apikey': SUPABASE_CONFIG.anonKey,
+      'Authorization': `Bearer ${SUPABASE_CONFIG.anonKey}`,
+      'Content-Type': 'application/json',
+      'Prefer': 'return=representation'
+    },
+    body: JSON.stringify(row)
+  });
+  if (!res.ok) {
+    const txt = await res.text();
+    throw new Error(`REST ${res.status}: ${txt.slice(0, 200)}`);
+  }
+  const data = await res.json();
+  return Array.isArray(data) ? data[0] : data;
+}
+
 /* ═══════════════════════════════════════════════════════════════
    🔌 INIT: LOAD + REALTIME
    ═══════════════════════════════════════════════════════════════ */
@@ -883,6 +950,24 @@ async function initSupabase() {
     showConfigWarning('⚠️ <b>Supabase belum dikonfigurasi.</b> Aplikasi berjalan dalam <b>mode lokal</b> — data tersimpan di browser ini saja.');
     updateConnectionIndicator();
     return;
+  }
+
+  // ✅ Probe REST dulu untuk diagnosis
+  const probe = await probeSupabaseRest();
+  supabaseRestOk = probe.ok;
+  if (!probe.ok) {
+    console.warn('[Supabase] Probe REST gagal:', probe);
+    if (probe.reason === 'network') {
+      showConfigWarning(`⚠️ <b>Tidak dapat menjangkau Supabase (${probe.error || 'network error'}).</b><br>Periksa: koneksi internet, adblocker/ekstensi yang memblokir <code>*.supabase.co</code>, atau firewall. Data akan diantrikan offline.`);
+    } else if (probe.reason === 'auth') {
+      showConfigWarning('⚠️ <b>Anon key Supabase ditolak (401/403).</b> Periksa kembali <code>anonKey</code> di konfigurasi — mungkin sudah di-revoke atau salah salin.');
+    } else if (probe.reason === 'table') {
+      showConfigWarning('⚠️ <b>Tabel <code>measurements</code> tidak ditemukan (404).</b> Buat tabel di Supabase Table Editor.');
+    } else {
+      showConfigWarning(`⚠️ <b>Probe REST gagal (${probe.reason}).</b> Cek Console untuk detail.`);
+    }
+  } else {
+    console.log('[Supabase] ✅ Probe REST OK');
   }
 
   try {
@@ -897,7 +982,9 @@ async function initSupabase() {
     console.log('[Supabase] ✅ SELECT measurements OK, rows:', data?.length || 0);
   } catch (err) {
     console.error('[Supabase] ❌ load measurements:', err);
-    showConfigWarning('⚠️ Gagal baca tabel <code>measurements</code>. Pastikan tabel dibuat + RLS allow SELECT. ' + extractSupabaseError(err));
+    if (supabaseRestOk) {
+      showConfigWarning('⚠️ Gagal baca tabel <code>measurements</code>. Pastikan RLS allow SELECT. ' + extractSupabaseError(err));
+    }
   }
 
   try {
@@ -912,7 +999,6 @@ async function initSupabase() {
     console.log('[Supabase] ✅ SELECT field_data OK, rows:', data?.length || 0);
   } catch (err) {
     console.error('[Supabase] ❌ load field_data:', err);
-    showConfigWarning('⚠️ Gagal baca tabel <code>field_data</code>. Pastikan tabel dibuat + RLS allow SELECT. ' + extractSupabaseError(err));
   }
 
   await maybeMigrateLocalData();
@@ -939,12 +1025,11 @@ async function initSupabase() {
       supabaseConnected = status === 'SUBSCRIBED';
       updateConnectionIndicator();
       if (supabaseConnected) {
-        hideConfigWarning();
+        if (supabaseRestOk) hideConfigWarning();
         flushOfflineQueue();
         console.log('[Supabase] Realtime ✅ SUBSCRIBED');
       } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
         console.warn('[Supabase] Realtime ❌', status, err);
-        showConfigWarning('⚠️ Realtime tidak tersambung. Cek apakah <code>alter publication supabase_realtime add table ...</code> sudah dijalankan.');
       }
     });
 }
@@ -965,8 +1050,23 @@ async function maybeMigrateLocalData() {
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   📤 WRITE
+   📤 WRITE — DIPERKUAT: sanitasi angka + fallback REST + retry
    ═══════════════════════════════════════════════════════════════ */
+function sanitizeMeasurementRow(row) {
+  return {
+    time_str: row.time_str || '',
+    ts: Number.isFinite(Number(row.ts)) ? Number(row.ts) : Date.now(),
+    phosphate: parseSafeNumber(row.phosphate),
+    ph: parseSafeNumber(row.ph),
+    temp: parseSafeNumber(row.temp),
+    conductivity: parseSafeNumber(row.conductivity),
+    flow: parseSafeNumber(row.flow),
+    wqi: parseSafeNumber(row.wqi),
+    status: row.status || '',
+    source: row.source || 'manual'
+  };
+}
+
 function writeMeasurement(entry) {
   const temp = { id: 'temp_' + Date.now(), ...entry };
   upsertMeasurement(temp);
@@ -981,9 +1081,27 @@ function writeMeasurement(entry) {
     return;
   }
 
-  supabase.from('measurements').insert(measurementToDb(entry)).select().single()
-    .then(({ data, error }) => {
-      if (error) throw error;
+  const dbRow = sanitizeMeasurementRow(measurementToDb(entry));
+  // ✅ Validasi: phosphate wajib angka valid
+  if (dbRow.phosphate === null) {
+    console.warn('[Supabase] Skip INSERT — phosphate tidak valid:', entry.phosphate);
+    showToast(currentLang==='id'
+      ? '⚠️ Kadar fosfat tidak valid — cek format angka'
+      : '⚠️ Invalid phosphate value — check number format', 'warn');
+    return;
+  }
+
+  const doInsert = async (useRest) => {
+    if (useRest) {
+      return await restInsert('measurements', dbRow);
+    }
+    const { data, error } = await supabase.from('measurements').insert(dbRow).select().single();
+    if (error) throw error;
+    return data;
+  };
+
+  doInsert(false)
+    .then(data => {
       const saved = dbToMeasurement(data);
       const idx = historyCache.findIndex(h => h.id === temp.id || h.ts === saved.ts);
       if (idx !== -1) historyCache[idx] = saved;
@@ -992,18 +1110,45 @@ function writeMeasurement(entry) {
       renderChart();
       console.log('[Supabase] ✅ INSERT measurement OK:', saved);
     })
-    .catch(err => {
-      console.error('[Supabase] ❌ insert measurements:', err);
+    .catch(async err => {
+      console.error('[Supabase] ❌ insert measurements (supabase-js):', err);
+      const msg = extractSupabaseError(err);
+      const isNetwork = /NetworkError|Failed to fetch|fetch/i.test(msg);
+
+      // ✅ Fallback REST jika network error
+      if (isNetwork) {
+        try {
+          console.log('[Supabase] 🔁 Fallback REST insert...');
+          const data = await doInsert(true);
+          const saved = dbToMeasurement(data);
+          const idx = historyCache.findIndex(h => h.id === temp.id || h.ts === saved.ts);
+          if (idx !== -1) historyCache[idx] = saved;
+          try { localStorage.setItem(CACHE_MEASUREMENTS, JSON.stringify(historyCache)); } catch(e){}
+          renderHistory();
+          renderChart();
+          supabaseRestOk = true;
+          hideConfigWarning();
+          console.log('[Supabase] ✅ Fallback REST insert OK');
+          return;
+        } catch (restErr) {
+          console.error('[Supabase] ❌ Fallback REST juga gagal:', restErr);
+        }
+      }
+
+      // Rollback temp
       historyCache = historyCache.filter(h => h.id !== temp.id);
       try { localStorage.setItem(CACHE_MEASUREMENTS, JSON.stringify(historyCache)); } catch(e){}
       renderHistory();
       renderChart();
-      queueOfflineWrite('measurements', measurementToDb(entry));
-      const msg = extractSupabaseError(err);
+      queueOfflineWrite('measurements', dbRow);
       showToast(currentLang==='id'
         ? `⚠️ Gagal simpan: ${msg} — data diantrikan`
         : `⚠️ Save failed: ${msg} — data queued`, 'warn');
-      showConfigWarning(`⚠️ <b>INSERT measurements gagal:</b> ${msg}<br><small>Data diantrikan offline. Cek Console untuk detail.</small>`);
+      if (isNetwork) {
+        showConfigWarning(`⚠️ <b>INSERT measurements gagal (network):</b> ${msg}<br><small>Data diantrikan offline. Penyebab umum: koneksi terputus, adblocker memblokir <code>*.supabase.co</code>, atau CSP browser. Cek Console untuk detail.</small>`);
+      } else {
+        showConfigWarning(`⚠️ <b>INSERT measurements gagal:</b> ${msg}<br><small>Data diantrikan offline. Cek Console untuk detail.</small>`);
+      }
     });
 
   backupToSpreadsheet({ type: 'measurement', ...entry });
@@ -1020,7 +1165,9 @@ function writeFieldData(entry) {
     return;
   }
 
-  supabase.from('field_data').insert(fieldToDb(entry)).select().single()
+  const dbRow = fieldToDb(entry);
+
+  supabase.from('field_data').insert(dbRow).select().single()
     .then(({ data, error }) => {
       if (error) throw error;
       const saved = dbToField(data);
@@ -1031,18 +1178,38 @@ function writeFieldData(entry) {
       updateAllLive();
       console.log('[Supabase] ✅ INSERT field_data OK:', saved);
     })
-    .catch(err => {
+    .catch(async err => {
       console.error('[Supabase] ❌ insert field_data:', err);
+      const msg = extractSupabaseError(err);
+      const isNetwork = /NetworkError|Failed to fetch|fetch/i.test(msg);
+
+      if (isNetwork) {
+        try {
+          console.log('[Supabase] 🔁 Fallback REST insert field_data...');
+          const data = await restInsert('field_data', dbRow);
+          const saved = dbToField(data);
+          const idx = fieldCache.findIndex(f => f.id === temp.id || f.ts === saved.ts);
+          if (idx !== -1) fieldCache[idx] = saved;
+          try { localStorage.setItem(CACHE_FIELD, JSON.stringify(fieldCache)); } catch(e){}
+          renderFieldStats();
+          updateAllLive();
+          supabaseRestOk = true;
+          hideConfigWarning();
+          console.log('[Supabase] ✅ Fallback REST insert field_data OK');
+          return;
+        } catch (restErr) {
+          console.error('[Supabase] ❌ Fallback REST field_data gagal:', restErr);
+        }
+      }
+
       fieldCache = fieldCache.filter(f => f.id !== temp.id);
       try { localStorage.setItem(CACHE_FIELD, JSON.stringify(fieldCache)); } catch(e){}
       renderFieldStats();
       updateAllLive();
-      queueOfflineWrite('field_data', fieldToDb(entry));
-      const msg = extractSupabaseError(err);
+      queueOfflineWrite('field_data', dbRow);
       showToast(currentLang==='id'
         ? `⚠️ Gagal simpan: ${msg} — data diantrikan`
         : `⚠️ Save failed: ${msg} — data queued`, 'warn');
-      showConfigWarning(`⚠️ <b>INSERT field_data gagal:</b> ${msg}<br><small>Data diantrikan offline.</small>`);
     });
 
   backupToSpreadsheet({ type: 'field', ...entry });
@@ -1071,7 +1238,15 @@ async function flushOfflineQueue() {
       const { error } = await supabase.from(item.table).insert(item.data);
       if (error) throw error;
       ok++;
-    } catch (e) { remaining.push(item); }
+    } catch (e) {
+      // Coba REST fallback
+      try {
+        await restInsert(item.table, item.data);
+        ok++;
+      } catch (e2) {
+        remaining.push(item);
+      }
+    }
   }
   localStorage.setItem(QUEUE_OFFLINE, JSON.stringify(remaining));
   if (ok > 0) showToast(currentLang==='id'
@@ -1359,13 +1534,11 @@ function renderBioUI(){
 
   if (!badge) return;
 
-  // Badge mode
   badge.className = 'mode-badge ' + (bioState.manualMode ? 'manual' : (bioState.running ? 'auto' : 'off'));
-  if (bioState.manualMode) badge.textContent = currentLang==='id'?'MANUAL':'MANUAL';
+  if (bioState.manualMode) badge.textContent = 'MANUAL';
   else if (bioState.running) badge.textContent = currentLang==='id'?'AI AKTIF':'AI ACTIVE';
   else badge.textContent = 'STANDBY';
 
-  // Alert box
   const p = bioState.lastPhosphate;
   if (p >= BIO_THRESHOLD.warn) {
     alertBox.className = 'bio-auto-alert active';
@@ -1377,18 +1550,17 @@ function renderBioUI(){
     alertBox.innerHTML = `✅ ${t('bio.auto_standby')} (${p.toFixed(3)} mg/L)`;
   }
 
-  // Status tiles
   if (bioState.running) {
     statusVal.innerHTML = `<span class="led ${p >= BIO_THRESHOLD.critical ? 'crit' : (p >= BIO_THRESHOLD.alert ? 'warn' : 'on')}"></span>${currentLang==='id'?'AKTIF':'ACTIVE'}`;
-    statusSub.textContent = bioState.manualMode ? (currentLang==='id'?'manual':'manual') : (currentLang==='id'?'otomatis AI':'AI auto');
+    statusSub.textContent = bioState.manualMode ? 'manual' : (currentLang==='id'?'otomatis AI':'AI auto');
   } else {
     statusVal.innerHTML = `<span class="led"></span>${currentLang==='id'?'SIAGA':'STANDBY'}`;
     statusSub.textContent = currentLang==='id'?'menunggu ambang':'awaiting threshold';
   }
   doseVal.textContent = bioState.dose.toFixed(1);
   levelVal.textContent = Math.round(bioState.level);
-  controlVal.textContent = bioState.manualMode ? (currentLang==='id'?'Manual':'Manual') : 'AI';
-  controlSub.textContent = bioState.manualMode ? (currentLang==='id'?'admin':'admin') : (currentLang==='id'?'otomatis':'automatic');
+  controlVal.textContent = bioState.manualMode ? 'Manual' : 'AI';
+  controlSub.textContent = bioState.manualMode ? 'admin' : (currentLang==='id'?'otomatis':'automatic');
 
   if (manualToggle) manualToggle.checked = bioState.manualMode;
   if (manualLabel) manualLabel.textContent = bioState.manualMode ? (currentLang==='id'?'Manual admin':'Admin manual') : (currentLang==='id'?'AI otomatis':'AI automatic');
@@ -1400,14 +1572,12 @@ function renderBioUI(){
 function autoBioControl(phosphate){
   bioState.lastPhosphate = phosphate;
 
-  // Mode manual admin → AI tidak campur tangan
   if (bioState.manualMode) {
     renderBioUI();
     saveBioState();
     return;
   }
 
-  // AI otomatis
   if (phosphate >= BIO_THRESHOLD.critical) {
     if (!bioState.running) {
       bioState.running = true;
@@ -1443,7 +1613,6 @@ function autoBioControl(phosphate){
         : `🟡 WARNING: phosphate ${phosphate.toFixed(3)} mg/L ≥ ${BIO_THRESHOLD.warn} — AI starts bio-adsorbent (5 g/min)`, 'warn');
     }
   } else {
-    // Di bawah ambang → matikan otomatis
     if (bioState.running) {
       bioState.running = false;
       bioState.mode = 'standby';
@@ -1460,10 +1629,9 @@ function autoBioControl(phosphate){
   saveBioState();
 }
 
-/* Konsumsi bio-adsorben saat running */
 setInterval(() => {
   if (bioState.running && bioState.level > 0) {
-    const consumption = bioState.dose * 0.02; // simulasi %/tick
+    const consumption = bioState.dose * 0.02;
     bioState.level = Math.max(0, bioState.level - consumption);
     if (bioState.level <= 0) {
       bioState.running = false;
@@ -1482,7 +1650,7 @@ function updateTopDashboard(d, cls, wqi) {
   document.getElementById('dashCurrentPhosphate').innerHTML = `${d.phosphate ?? '-'} <small>mg/L</small>`;
   document.getElementById('dashCurrentStatus').innerHTML = `${t('dash.status')}: <span style="color:${cls.color};font-weight:700;">${cls.status}</span>`;
   const wl = wqiLabel(wqi.score);
-  animateWqiCircle(wqi.score, wl.c);
+  animateWqiCircle(wqi.score, wl.c, 'wqiCircleProgress', 'dashWqiScore');
   document.getElementById('dashWqiScore').style.color = wl.c;
   document.getElementById('dashWqiLabel').textContent = wl.t;
   const fc = forecast(AI_MODEL.forecastSteps);
@@ -1499,21 +1667,23 @@ function updateTopDashboard(d, cls, wqi) {
   }
 }
 
-/* ✅ ANIMASI LINGKARAN WQI — searah jarum jam dengan requestAnimationFrame */
-let wqiAnimFrame = null;
-let wqiDisplayed = 0;
-function animateWqiCircle(targetScore, color){
-  const circle = document.getElementById('wqiCircleProgress');
-  const scoreEl = document.getElementById('dashWqiScore');
+/* ✅ ANIMASI LINGKARAN WQI — generik, bisa dipakai di beberapa elemen */
+const wqiAnimState = new Map();
+function animateWqiCircle(targetScore, color, circleId, scoreId){
+  const circle = document.getElementById(circleId || 'wqiCircleProgress');
+  const scoreEl = document.getElementById(scoreId || 'dashWqiScore');
   if (!circle) return;
 
+  const key = circleId || 'wqiCircleProgress';
   const circumference = 251.2;
   const clampedTarget = Math.min(100, Math.max(0, targetScore));
   circle.style.stroke = color;
 
-  if (wqiAnimFrame) cancelAnimationFrame(wqiAnimFrame);
+  const prevFrame = wqiAnimState.get(key);
+  if (prevFrame) cancelAnimationFrame(prevFrame);
 
-  const startScore = wqiDisplayed;
+  const stateKey = key + '_val';
+  const startScore = wqiAnimState.get(stateKey) ?? 0;
   const delta = clampedTarget - startScore;
   const duration = 1000;
   const startTime = performance.now();
@@ -1521,23 +1691,21 @@ function animateWqiCircle(targetScore, color){
   function tick(now){
     const elapsed = now - startTime;
     const progress = Math.min(1, elapsed / duration);
-    // easeOutCubic
     const eased = 1 - Math.pow(1 - progress, 3);
     const current = startScore + delta * eased;
-    wqiDisplayed = current;
-    const offset = circumference - (current / 100) * circumference;
-    circle.style.strokeDashoffset = offset;
+    wqiAnimState.set(stateKey, current);
+    circle.style.strokeDashoffset = circumference - (current / 100) * circumference;
     if (scoreEl) scoreEl.textContent = current.toFixed(1);
     if (progress < 1) {
-      wqiAnimFrame = requestAnimationFrame(tick);
+      wqiAnimState.set(key, requestAnimationFrame(tick));
     } else {
-      wqiDisplayed = clampedTarget;
+      wqiAnimState.set(stateKey, clampedTarget);
       circle.style.strokeDashoffset = circumference - (clampedTarget / 100) * circumference;
       if (scoreEl) scoreEl.textContent = clampedTarget.toFixed(1);
-      wqiAnimFrame = null;
+      wqiAnimState.delete(key);
     }
   }
-  wqiAnimFrame = requestAnimationFrame(tick);
+  wqiAnimState.set(key, requestAnimationFrame(tick));
 }
 
 function updateMitigationButton(phosphate) {
@@ -1559,23 +1727,52 @@ function metricCard(label, val, unit, si, color){
   const pct = Math.max(0, Math.min(100, si ?? 0));
   return `<div class="metric"><div class="lbl">${label}</div><div class="vl">${val}<span style="font-size:.66rem;color:var(--muted);font-weight:500"> ${unit}</span></div><div class="bar"><i style="width:${pct}%;background:${color}"></i></div><div class="sub">${currentLang==='id'?'skor':'score'} ${Math.round(pct)}/100</div></div>`;
 }
+
+/* ✅ renderResult — sekarang menampilkan LINGKARAN WQI beranimasi di kartu hasil */
 function renderResult(d, cls, wqi) {
   const box = document.getElementById('resultBox');
   updateTopDashboard(d, cls, wqi);
   updateMitigationButton(d.phosphate);
+
+  const wl = wqiLabel(wqi.score);
+
   box.innerHTML = `
-    <div class="verdict" style="margin-bottom:20px;">
+    <div class="verdict" style="margin-bottom:16px;">
       <div class="status" style="background:${cls.color}1A;color:${cls.color};border:1px solid ${cls.color}33">${cls.status}</div>
       <h3 style="color:${cls.color}">${currentLang==='id'?'Fosfat':'Phosphate'} ${cls.level} · ${d.phosphate} mg/L</h3>
       <p>${cls.desc}</p>
     </div>
+
+    <div class="result-wqi-row">
+      <div class="result-wqi-ring">
+        <svg viewBox="0 0 100 100">
+          <circle class="wqi-circle-bg" cx="50" cy="50" r="40"></circle>
+          <circle class="wqi-circle-progress" id="resultWqiCircle" cx="50" cy="50" r="40"
+            stroke-dasharray="251.2" stroke-dashoffset="251.2"></circle>
+        </svg>
+        <div class="ring-val" id="resultWqiScore" style="color:${wl.c}">0.0<small>WQI</small></div>
+      </div>
+      <div class="result-wqi-info">
+        <h4 style="color:${wl.c}">${wl.t} · ${currentLang==='id'?'Indeks Kualitas Air':'Water Quality Index'}</h4>
+        <p>${currentLang==='id'
+          ? `Skor WQI <b>${wqi.score}</b> dari 100 berdasarkan bobot: Fosfat 49%, pH 25%, Suhu 14%, Konduktivitas 12%.`
+          : `WQI score <b>${wqi.score}</b> out of 100 — weights: Phosphate 49%, pH 25%, Temp 14%, Conductivity 12%.`}</p>
+      </div>
+    </div>
+
     <div class="metrics">
       ${metricCard(currentLang==='id'?'Fosfat':'Phosphate', d.phosphate, 'mg/L', subIndex('phosphate', d.phosphate), '#0ea5e9')}
       ${metricCard('pH', d.ph, '—', subIndex('ph', d.ph), '#10b981')}
       ${metricCard(currentLang==='id'?'Suhu':'Temp', d.temp, '°C', subIndex('temp', d.temp), '#3b82f6')}
       ${metricCard(currentLang==='id'?'Konduktivitas':'Conductivity', d.conductivity, 'µS/cm', subIndex('conductivity', d.conductivity), '#8b5cf6')}
     </div>`;
+
+  // ✅ Animasi setelah DOM terpasang
+  requestAnimationFrame(() => {
+    animateWqiCircle(wqi.score, wl.c, 'resultWqiCircle', 'resultWqiScore');
+  });
 }
+
 function renderRecommendations(recs){
   const box = document.getElementById('recBox');
   if (!recs || recs.length === 0) { box.innerHTML = `<div class="empty-note">${t('rec.empty')}</div>`; return; }
@@ -1676,13 +1873,18 @@ function renderFieldStats(){
     </div>`;
 }
 function readInputs(){
-  const num = id => { const el = document.getElementById(id); if (!el) return null; const v = el.value.trim(); return v === '' ? null : parseFloat(v); };
+  const num = id => {
+    const el = document.getElementById(id);
+    if (!el) return null;
+    return parseSafeNumber(el.value);
+  };
   return { phosphate: num('phosphate'), ph: num('ph'), temp: num('temp'), conductivity: num('conductivity'), flow: num('flow') };
 }
 function fillInputs(d){
   ['phosphate','ph','temp','conductivity','flow'].forEach(k => {
     if (d[k] === null || d[k] === undefined || isNaN(d[k])) return;
-    const el = document.getElementById(k); if (el) el.value = d[k];
+    const el = document.getElementById(k);
+    if (el) el.value = String(d[k]).replace('.', currentLang==='id' ? ',' : '.');
   });
 }
 function runAIEngine(d){
@@ -1692,14 +1894,14 @@ function runAIEngine(d){
   const anomalies = detectAnomalies(d);
   renderResult(d, cls, wqi);
   renderRecommendations(buildRecommendations(d, cls, wqi, anomalies));
-  autoBioControl(d.phosphate); // ✅ AI kontrol bio-adsorben
+  autoBioControl(d.phosphate);
   const stamp = document.getElementById('stamp');
   if (stamp) stamp.textContent = (currentLang==='id'?'Diperbarui ':'Updated ') + new Date().toLocaleTimeString(currentLang==='id'?'id-ID':'en-US');
 }
 function resetDashboardToEmpty(){
   document.getElementById('dashCurrentPhosphate').innerHTML = `- <small>mg/L</small>`;
   document.getElementById('dashCurrentStatus').innerHTML = t('dash.wait_data');
-  animateWqiCircle(0, '#0ea5e9');
+  animateWqiCircle(0, '#0ea5e9', 'wqiCircleProgress', 'dashWqiScore');
   document.getElementById('dashWqiLabel').textContent = '-';
   document.getElementById('dashAiPrediction').innerHTML = `- <small>mg/L</small>`;
   updateMitigationButton(0);
@@ -1825,9 +2027,9 @@ document.getElementById('sampleBtn').addEventListener('click', () => {
 });
 
 document.getElementById('quickVisitorBtn').addEventListener('click', () => {
-  const val = parseInt(document.getElementById('quickVisitorInput').value);
-  if (isNaN(val) || val < 0) return;
-  const entry = { date: new Date().toISOString().slice(0,10), visitorCount: val, ts: Date.now(), source: 'quick' };
+  const val = parseSafeNumber(document.getElementById('quickVisitorInput').value);
+  if (val === null || val < 0) return;
+  const entry = { date: new Date().toISOString().slice(0,10), visitorCount: Math.round(val), ts: Date.now(), source: 'quick' };
   writeFieldData(entry);
   document.getElementById('quickVisitorInput').value = '';
   showToast(currentLang==='id' ? `✅ ${val} pengunjung dicatat` : `✅ ${val} visitors recorded`, 'success');
@@ -1835,11 +2037,11 @@ document.getElementById('quickVisitorBtn').addEventListener('click', () => {
 
 document.getElementById('saveFieldBtn').addEventListener('click', () => {
   const date = document.getElementById('fieldDate').value || new Date().toISOString().slice(0,10);
-  const visitorCount = parseInt(document.getElementById('visitorCount').value) || 0;
+  const visitorCount = Math.round(parseSafeNumber(document.getElementById('visitorCount').value) || 0);
   const rainStatus = document.getElementById('rainStatus').value;
   const weatherCond = document.getElementById('weatherCond').value;
-  const airTemp = parseFloat(document.getElementById('airTemp').value) || null;
-  const airHumidity = parseFloat(document.getElementById('airHumidity').value) || null;
+  const airTemp = parseSafeNumber(document.getElementById('airTemp').value);
+  const airHumidity = parseSafeNumber(document.getElementById('airHumidity').value);
   const notes = document.getElementById('fieldNotes').value.trim();
   if (!visitorCount && !notes && !airTemp) {
     showToast(currentLang==='id'?'⚠️ Isi minimal satu data':'⚠️ Fill at least one field', 'warn');
